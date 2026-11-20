@@ -11,7 +11,7 @@ export const FROST_MAP: readonly string[] = [
   '#..::::::WWWW::::::::..#',
   '#..::::::::::::::::::..#',
   '#R....................R#',
-  '#.......S..............#',
+  '#.......SY.............#',
   '#O....................O#',
   '#...........@..........#',
   '#......................#',
@@ -32,5 +32,6 @@ export const FROST_LEGEND: Legend = {
   O: { tile: Tile.LANTERN, solid: true, marker: 'lantern' },
   // 얼음 조각가 수호관 세이라의 조각상 (M3-3에서 NPC가 선다)
   S: { tile: Tile.SCULPTURE, solid: true, marker: 'sculpture' },
+  Y: { tile: snow, solid: true, marker: 'npc-seira' },
   h: { tile: Tile.PORTAL_HOME, solid: false, marker: 'door-hub' },
 };

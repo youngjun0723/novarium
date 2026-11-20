@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { markerPoint, reachable } from '../world/links';
+import { parseMap } from '../world/tilemap';
+import { MAPS } from './maps';
+import { NPCS } from './npcs';
+
+describe('NPC 레지스트리', () => {
+  it('학교장과 MVP 마을 수호관 2명이 있다', () => {
+    expect(NPCS.map((n) => n.code).sort()).toEqual(['dorkan', 'principal', 'seira']);
+  });
+
+  it.each(NPCS)('$code: 맵에 자리 마커가 하나 있고 그 칸은 지나갈 수 없다', (npc) => {
+    const map = parseMap(MAPS[npc.map].rows, MAPS[npc.map].legend);
+    const p = markerPoint(map, npc.marker);
+    expect(map.solid[p.y][p.x]).toBe(true);
+  });
+
+  it.each(NPCS)('$code: 스폰에서 NPC 바로 옆 칸까지 걸어갈 수 있다 (말을 걸 수 있다)', (npc) => {
+    const map = parseMap(MAPS[npc.map].rows, MAPS[npc.map].legend);
+    const p = markerPoint(map, npc.marker);
+    const seen = reachable(map.solid, map.spawn);
+    const neighbors = [
+      [p.x + 1, p.y],
+      [p.x - 1, p.y],
+      [p.x, p.y + 1],
+      [p.x, p.y - 1],
+    ];
+    expect(neighbors.some(([x, y]) => seen.has(`${x},${y}`))).toBe(true);
+  });
+
+  it.each(NPCS)('$code: 대사가 비어 있지 않고 한 줄이 대화창에 들어간다 (60자 이하)', (npc) => {
+    expect(npc.lines.length).toBeGreaterThan(0);
+    for (const line of npc.lines) expect(line.length).toBeLessThanOrEqual(60);
+  });
+});

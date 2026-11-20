@@ -14,7 +14,7 @@ export const HUB_MAP: readonly string[] = [
   '#..P......~~~3344~~~......P..#',
   '#.........~~~~~~~~~~.........#',
   '#............................#',
-  '#............................#',
+  '#.............E..............#',
   '#..P..........HH..........P..#',
   '#............................#',
   '#.B..........................#',
@@ -45,4 +45,6 @@ export const HUB_LEGEND: Legend = {
   s: { tile: Tile.DOOR_STORM_SEALED, solid: true, marker: 'door-storm' },
   H: { tile: Tile.PODIUM, solid: true, marker: 'podium' },
   B: { tile: Tile.BOARD, solid: true, marker: 'board' },
+  // NPC가 서는 칸 (지나갈 수 없음). 누가 서는지는 src/data/npcs.ts
+  E: { tile: Tile.CARPET, solid: true, marker: 'npc-principal' },
 };

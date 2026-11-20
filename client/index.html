@@ -113,6 +113,29 @@
         left: 36%;
         top: 26%;
       }
+      /* NPC 대화창 (화면 아래) */
+      #ui .panel.dialog {
+        left: 4%;
+        right: 4%;
+        bottom: 4%;
+        padding: calc(var(--px) * 4px) calc(var(--px) * 6px);
+        gap: calc(var(--px) * 2px);
+        pointer-events: none;
+      }
+      #ui .panel.dialog[hidden] {
+        display: none;
+      }
+      #ui .panel.dialog p {
+        margin: 0;
+      }
+      #ui .panel.dialog .line {
+        min-height: 2.4em;
+        line-height: 1.4;
+      }
+      #ui .panel.dialog .hint {
+        align-self: flex-end;
+        font-size: 0.75em;
+      }
       /* 장소에 들어설 때 잠깐 보이는 이름 */
       #ui .panel.place-name {
         left: 50%;

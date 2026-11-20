@@ -7,7 +7,7 @@ export const EMBER_MAP: readonly string[] = [
   '#LLL..........T......LL#',
   '#LL..................RL#',
   '#L....b........b......##',
-  '#......................#',
+  '#...........D..........#',
   '#..R.......AA.......R..#',
   '#......................#',
   '#T....................T#',
@@ -32,5 +32,6 @@ export const EMBER_LEGEND: Legend = {
   A: { tile: Tile.ANVIL, solid: true, marker: 'anvil' },
   T: { tile: Tile.TORCH_STAND, solid: true, marker: 'torch' },
   b: { tile: ground, solid: true, marker: 'brazier' },
+  D: { tile: ground, solid: true, marker: 'npc-dorkan' },
   h: { tile: Tile.PORTAL_HOME, solid: false, marker: 'door-hub' },
 };

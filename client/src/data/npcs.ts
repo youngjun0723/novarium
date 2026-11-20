@@ -1,0 +1,65 @@
+// NPC와 대사 (docs/02-세계관.md §3). 이름·대사는 모두 오리지널.
+// 미션 수락·보고 대사는 M5-3에서 미션 상태에 따라 추가한다.
+import type { Appearance, Element } from '../api';
+import type { MapId } from './maps';
+
+export interface NpcDef {
+  code: string;
+  name: string;
+  /** 직함 (대화창 이름 옆) */
+  title: string;
+  map: MapId;
+  /** 맵 데이터에서 NPC가 서는 칸의 마커 */
+  marker: string;
+  appearance: Appearance;
+  element: Element;
+  lines: readonly string[];
+}
+
+export const NPCS: readonly NpcDef[] = [
+  {
+    code: 'principal',
+    name: '엘로윈 마르',
+    title: '학교장',
+    map: 'hub',
+    marker: 'npc-principal',
+    appearance: { skin: 0, hair: 4, outfit: 7 },
+    element: 'STORM',
+    lines: [
+      '어서 오렴. 노바리움에 온 걸 환영한단다.',
+      '이 학교에선 네 마을의 마법만이 아니라, 다른 원소도 함께 배운단다.',
+      '위쪽 이동문으로 잿불 언덕과 서리호수에 갈 수 있지.',
+      '수호관들에게 인사해 두렴. …차가 식기 전에 돌아오고.',
+    ],
+  },
+  {
+    code: 'dorkan',
+    name: '도르칸',
+    title: '잿불 언덕 수호관',
+    map: 'ember',
+    marker: 'npc-dorkan',
+    appearance: { skin: 3, hair: 5, outfit: 1 },
+    element: 'FIRE',
+    lines: [
+      '오! 새 얼굴이군! 잿불 언덕에 잘 왔다!',
+      '불 마법은 기세가 반이야. 망설이면 불씨가 꺼진다고!',
+      '아래쪽 길 너머 재바람 들판엔 성질 급한 녀석들이 많지.',
+      '준비되면 내 강의실로 오라고! 하하!',
+    ],
+  },
+  {
+    code: 'seira',
+    name: '세이라',
+    title: '서리호수 수호관',
+    map: 'frost',
+    marker: 'npc-seira',
+    appearance: { skin: 6, hair: 4, outfit: 5 },
+    element: 'FROST',
+    lines: [
+      '…서리호수에 온 걸 환영해요.',
+      '얼음은 서두르면 금이 가요. 천천히, 정확하게.',
+      '얼음안개 물가에 나갈 땐 따뜻하게 입고 가요.',
+      '수업은 준비되면 알려 줄게요.',
+    ],
+  },
+];
