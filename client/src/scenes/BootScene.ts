@@ -1,8 +1,16 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { EFFECTS } from '../fx/effects';
+import { FxLayer } from '../fx/FxLayer';
 
-/** 빈 시작 씬. 내부 해상도와 정수배 확대를 눈으로 확인하기 위한 격자와 테두리만 그린다. */
+/**
+ * 시작 씬. 지금은 FxLayer 연결 확인용(M1-1 스파이크):
+ * 클릭한 곳(발밑 기준)에 frost-nova를 재생하고, 재생 중인 이펙트 수와 fps를 표시한다.
+ */
 export class BootScene extends Phaser.Scene {
+  private fx!: FxLayer;
+  private hud!: Phaser.GameObjects.Text;
+
   constructor() {
     super('Boot');
   }
@@ -15,13 +23,25 @@ export class BootScene extends Phaser.Scene {
     g.lineStyle(1, 0x8a7cff);
     g.strokeRect(0.5, 0.5, GAME_WIDTH - 1, GAME_HEIGHT - 1);
 
-    this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'NOVARIUM 320x180', {
-        fontFamily: 'monospace',
-        fontSize: '8px',
-        color: '#e8e4ff',
-      })
-      .setOrigin(0.5)
-      .setResolution(1);
+    this.fx = new FxLayer(this, { width: GAME_WIDTH, height: GAME_HEIGHT });
+
+    this.hud = this.add
+      .text(4, 4, '', { fontFamily: 'monospace', fontSize: '8px', color: '#e8e4ff' })
+      .setResolution(1)
+      .setDepth(2000);
+
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
+      this.fx.spawn(EFFECTS.frostNova, {
+        x: Math.round(pointer.worldX),
+        y: Math.round(pointer.worldY),
+      });
+    });
+  }
+
+  update(_time: number, delta: number): void {
+    this.fx.update(delta);
+    this.hud.setText(
+      `click: frost-nova  fx:${this.fx.count}  fps:${Math.round(this.game.loop.actualFps)}`,
+    );
   }
 }

@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M1 이펙트 연결 스파이크 + 연습장
-- **다음 작업**: M1-1 FxLayer 구현
+- **다음 작업**: M1-2 이펙트 프리셋
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -52,9 +52,12 @@ cd client && npm run lint && npm run format:check && npm run build
 | 2026-11-20 | 화면 확대는 Scale.NONE + 정수 zoom(창 크기에 맞춰 재계산) | Scale.FIT은 소수 배율이 나와 픽셀이 뭉개짐 |
 | 2026-11-20 | 클라이언트 TypeScript 7 → 6.0.3으로 내림 | typescript-eslint가 TS <6.1만 지원. 지원되면 다시 올림 |
 | 2026-11-20 | pixelfx import 제한을 ESLint 규칙(no-restricted-imports)으로 강제 | src/fx/ 밖에서 직접 쓰면 lint 실패 |
+| 2026-11-20 | 이펙트는 실시간 합성(FxLayer) 방식 확정, 스프라이트 시트 전환 불필요 | 스파이크에서 frost-nova 5개 동시 재생 60fps, 투명 합성 정상 |
+| 2026-11-20 | FxLayer는 back/front 두 CanvasTexture, 이펙트가 없으면 합성 생략 | 캐릭터 앞뒤 배치 + 대기 중 CPU 낭비 방지 |
 
 ## 작업 로그
 
+- 2026-11-20 — [M1-1] FxLayer 구현(스파이크 성공): pixelfx 프레임 → ImageData → Phaser CanvasTexture(back/front). 클릭 위치에 ice/frost-nova 재생, 3.4초 후 자동 제거 확인. 측정: 대기 60.7fps, 5개 동시 60.1fps(최악 프레임 17ms), 콘솔 오류 없음. pixelfx 타입은 src/fx/pixelfx.d.ts에 직접 선언. 다음: M1-2
 - 2026-11-20 — [M0-4] 공통 설정: .env.example, Spotless(서버, 기존 코드 2칸 들여쓰기로 정렬), ESLint+Prettier(클라이언트), 실행·검사 방법 정리. spotlessCheck test / lint·format:check·build 모두 통과. M0 완료. 다음: M1-1
 - 2026-11-20 — [M0-3] 클라이언트 프로젝트 생성: Vite + TS(strict) + Phaser 4.2.1 + pixelfx. 빈 BootScene(격자) 320×180, 1100×700 창에서 3배·800×500에서 2배 확대 확인, 콘솔 오류 없음. 다음: M0-4
 - 2026-11-20 — [M0-2] 서버 프로젝트 생성: Spring Boot 4.1.2 + Java 21(toolchain), H2(MySQL 모드)·Flyway·JPA(ddl-auto=validate)·Security(무상태)·Actuator·springdoc. SecurityConfigTest 3건 통과, bootRun 후 /actuator/health 200 확인. 다음: M0-3
