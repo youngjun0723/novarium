@@ -1,6 +1,7 @@
 package com.novarium.student.dto;
 
 import com.novarium.student.domain.Element;
+import com.novarium.student.domain.StatBlock;
 import java.time.Instant;
 
 /**
@@ -16,4 +17,12 @@ public record StudentResponse(
     int stardust,
     int energy,
     int maxEnergy,
-    Instant nextEnergyAt) {}
+    Instant nextEnergyAt,
+    int level,
+    int exp,
+    Integer expToNext,
+    int year,
+    int credits,
+    int hp,
+    int mp,
+    StatBlock stats) {}

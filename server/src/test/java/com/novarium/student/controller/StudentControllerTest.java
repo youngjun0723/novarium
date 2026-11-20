@@ -73,7 +73,11 @@ class StudentControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("루미"))
         .andExpect(jsonPath("$.appearance.outfit").value(3))
-        .andExpect(jsonPath("$.maxEnergy").value(100));
+        .andExpect(jsonPath("$.maxEnergy").value(100))
+        .andExpect(jsonPath("$.level").value(1))
+        .andExpect(jsonPath("$.year").value(1))
+        .andExpect(jsonPath("$.stats.maxHp").value(60))
+        .andExpect(jsonPath("$.hp").value(60));
   }
 
   @Test

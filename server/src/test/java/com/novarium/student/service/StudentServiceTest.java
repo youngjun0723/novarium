@@ -9,9 +9,12 @@ import static org.mockito.Mockito.verify;
 
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.ErrorCode;
+import com.novarium.student.config.GrowthBalance;
 import com.novarium.student.config.StudentBalance;
 import com.novarium.student.domain.Appearance;
 import com.novarium.student.domain.Element;
+import com.novarium.student.domain.GrowthRule;
+import com.novarium.student.domain.StatBlock;
 import com.novarium.student.domain.Student;
 import com.novarium.student.dto.AppearanceDto;
 import com.novarium.student.dto.CreateStudentRequest;
@@ -39,13 +42,26 @@ class StudentServiceTest {
       new StudentBalance(
           100, 999_999, 100, 100, Duration.ofMinutes(5), List.of(Element.FIRE, Element.FROST));
 
+  static final GrowthRule RULE = GrowthRule.defaults();
+  static final GrowthBalance GROWTH =
+      new GrowthBalance(
+          RULE.base(),
+          RULE.perLevel(),
+          RULE.elementBonus(),
+          RULE.expBase(),
+          RULE.expExponent(),
+          RULE.levelCap(),
+          RULE.firstYearCap(),
+          3);
+
   @Mock StudentRepository studentRepository;
 
   StudentService service;
 
   @BeforeEach
   void setUp() {
-    service = new StudentService(studentRepository, BALANCE, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new StudentService(studentRepository, BALANCE, GROWTH, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   CreateStudentRequest request(Element element) {
@@ -79,6 +95,14 @@ class StudentServiceTest {
     assertThat(response.maxEnergy()).isEqualTo(100);
     assertThat(response.nextEnergyAt()).isNull();
     assertThat(response.appearance()).isEqualTo(new AppearanceDto(0, 3, 7));
+    // 성장: Lv1, 1학년, 학점 3, HP·MP 가득
+    assertThat(response.level()).isEqualTo(1);
+    assertThat(response.expToNext()).isEqualTo(20);
+    assertThat(response.year()).isEqualTo(1);
+    assertThat(response.credits()).isEqualTo(3);
+    assertThat(response.stats()).isEqualTo(new StatBlock(60, 20, 8, 10, 6, 10));
+    assertThat(response.hp()).isEqualTo(60);
+    assertThat(response.mp()).isEqualTo(20);
   }
 
   @Test
@@ -128,7 +152,9 @@ class StudentServiceTest {
             new Appearance(0, 0, 0),
             250,
             40,
-            NOW.minus(Duration.ofMinutes(12)));
+            NOW.minus(Duration.ofMinutes(12)),
+            RULE,
+            3);
     ReflectionTestUtils.setField(student, "id", 1L);
     given(studentRepository.findByAccountId(7L)).willReturn(Optional.of(student));
 

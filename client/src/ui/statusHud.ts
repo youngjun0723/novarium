@@ -86,6 +86,6 @@ export class StatusHud {
       : null;
     const regen =
       next === null ? '' : ` (+1 ${Math.floor(next / 60)}:${String(next % 60).padStart(2, '0')})`;
-    this.line.textContent = `${s.name} · 별가루 ${s.stardust} · 기력 ${s.energy}/${s.maxEnergy}${regen}`;
+    this.line.textContent = `${s.name} Lv${s.level} · HP ${s.hp}/${s.stats.maxHp} · 별가루 ${s.stardust} · 기력 ${s.energy}/${s.maxEnergy}${regen}`;
   }
 }

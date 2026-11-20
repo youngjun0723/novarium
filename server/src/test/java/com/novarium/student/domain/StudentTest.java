@@ -14,7 +14,8 @@ class StudentTest {
   static final EnergyRule RULE = new EnergyRule(100, Duration.ofMinutes(5));
 
   static Student studentWithEnergy(int energy) {
-    return Student.create(1L, "루미", Element.FIRE, new Appearance(0, 1, 2), 100, energy, T0);
+    return Student.create(
+        1L, "루미", Element.FIRE, new Appearance(0, 1, 2), 100, energy, T0, GrowthRule.defaults(), 3);
   }
 
   @Nested

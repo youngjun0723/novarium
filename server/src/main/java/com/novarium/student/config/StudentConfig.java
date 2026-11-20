@@ -4,5 +4,5 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(StudentBalance.class)
+@EnableConfigurationProperties({StudentBalance.class, GrowthBalance.class})
 public class StudentConfig {}

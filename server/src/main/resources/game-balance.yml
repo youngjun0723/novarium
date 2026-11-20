@@ -7,3 +7,15 @@ balance:
     max-energy: 100
     energy-regen-interval: 5m   # 5분마다 기력 +1
     selectable-elements: [FIRE, FROST]   # MVP. NATURE, STORM은 후속
+  # 성장 (docs/03-시스템설계.md §1.2, §5.1)
+  growth:
+    base:        { max-hp: 60, max-mp: 20, atk: 8, mag: 10, def: 6, spd: 10 }   # Lv1
+    per-level:   { max-hp: 8,  max-mp: 3,  atk: 2, mag: 2,  def: 1, spd: 1 }
+    element-bonus:                                                            # 주 원소, 레벨당
+      FIRE:  { max-hp: 0, max-mp: 1, atk: 0, mag: 1, def: 0, spd: 0 }
+      FROST: { max-hp: 2, max-mp: 0, atk: 0, mag: 0, def: 1, spd: 0 }
+    exp-base: 20          # 다음 레벨까지 floor(20 × L^1.5)
+    exp-exponent: 1.5
+    level-cap: 15         # V3 마이그레이션 ck_student_level과 같아야 한다
+    first-year-cap: 10    # 1학년은 진급 시험 전까지 Lv10
+    initial-credits: 3

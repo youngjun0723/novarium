@@ -52,7 +52,29 @@ public class Student {
   private Instant energyUpdatedAt;
 
   /** 낙관적 락: 별가루·기력을 동시에 바꾸는 요청이 서로 덮어쓰지 않게 */
+  /** 저장하는 경험치 상한 (오버플로 방지). 진급으로 Lv15까지 올리기에 충분히 크다 */
+  static final int MAX_STORED_EXP = 9_999_999;
+
   @Version private long version;
+
+  // ---- 성장 (docs/03-시스템설계.md §1, §5). 능력치는 GrowthRule로 계산하고 저장하지 않는다 ----
+  @Column(nullable = false)
+  private int level = 1;
+
+  @Column(nullable = false)
+  private int exp;
+
+  @Column(name = "school_year", nullable = false)
+  private int year = 1;
+
+  @Column(nullable = false)
+  private int credits;
+
+  @Column(nullable = false)
+  private int hp;
+
+  @Column(nullable = false)
+  private int mp;
 
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
@@ -75,6 +97,7 @@ public class Student {
     this.createdAt = now;
   }
 
+  /** 새 학생. 성장 값(Lv1, 1학년, 학점, HP·MP 가득)까지 채운 완전한 상태로만 만든다 (빠뜨린 채 저장되지 않게). */
   public static Student create(
       Long accountId,
       String name,
@@ -82,8 +105,12 @@ public class Student {
       Appearance appearance,
       int stardust,
       int energy,
-      Instant now) {
-    return new Student(accountId, name, mainElement, appearance, stardust, energy, now);
+      Instant now,
+      GrowthRule rule,
+      int initialCredits) {
+    Student student = new Student(accountId, name, mainElement, appearance, stardust, energy, now);
+    student.initGrowth(rule, initialCredits);
+    return student;
   }
 
   /** now 시점의 기력 (저장 값 + 경과한 회복 틱, 최대치까지). 상태를 바꾸지 않는다. */
@@ -120,6 +147,59 @@ public class Student {
     long ticks = ticksSince(now, rule);
     this.energy = current;
     this.energyUpdatedAt = energyUpdatedAt.plus(rule.regenInterval().multipliedBy(ticks));
+  }
+
+  /** 새 학생: Lv1, 1학년, HP·MP 가득 */
+  private void initGrowth(GrowthRule rule, int initialCredits) {
+    this.level = 1;
+    this.exp = 0;
+    this.year = 1;
+    this.credits = initialCredits;
+    StatBlock stats = stats(rule);
+    this.hp = stats.maxHp();
+    this.mp = stats.maxMp();
+  }
+
+  public StatBlock stats(GrowthRule rule) {
+    return rule.stats(level, mainElement, 0);
+  }
+
+  /**
+   * 경험치를 얻는다. 필요량을 넘으면 여러 레벨이 한 번에 오르고 남은 양은 이월된다. 학년 상한에 닿으면 레벨은 멈추고 경험치만 쌓인다. 레벨이 하나라도 오르면 HP·MP를
+   * 새 최대치로 채운다.
+   *
+   * @return 오른 레벨 수
+   */
+  public int gainExp(int amount, GrowthRule rule) {
+    if (amount < 0) throw new IllegalArgumentException("경험치는 음수일 수 없습니다");
+    // 상한에 걸린 동안에도 쌓이므로 int 범위를 넘지 않게 자른다
+    this.exp = (int) Math.min((long) exp + amount, MAX_STORED_EXP);
+    int gained = 0;
+    int cap = rule.levelCapFor(year);
+    while (level < cap && exp >= rule.expToNext(level)) {
+      exp -= rule.expToNext(level);
+      level++;
+      gained++;
+    }
+    if (gained > 0) {
+      StatBlock stats = stats(rule);
+      this.hp = stats.maxHp();
+      this.mp = stats.maxMp();
+    }
+    return gained;
+  }
+
+  /** 진급 (진급 시험 통과, M5-4). 상한이 풀리므로 쌓여 있던 경험치로 바로 레벨이 오를 수 있다 */
+  public void promote(GrowthRule rule) {
+    this.year = 2;
+    gainExp(0, rule);
+  }
+
+  /** HP·MP를 더하거나 뺀다 (0~최대치로 자름) */
+  public void changeHpMp(int deltaHp, int deltaMp, GrowthRule rule) {
+    StatBlock stats = stats(rule);
+    this.hp = Math.clamp((long) hp + deltaHp, 0, stats.maxHp());
+    this.mp = Math.clamp((long) mp + deltaMp, 0, stats.maxMp());
   }
 
   private long ticksSince(Instant now, EnergyRule rule) {
