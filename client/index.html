@@ -113,6 +113,25 @@
         left: 36%;
         top: 26%;
       }
+      /* 맵 위 HUD: 작게, 화면 가장자리에 */
+      #ui .panel.hud {
+        left: 2%;
+        top: 3%;
+        padding: calc(var(--px) * 1px) calc(var(--px) * 3px);
+        border-width: calc(var(--px) * 0.5px);
+        font-size: 0.8em;
+        pointer-events: none;
+      }
+      #ui .panel.hud p {
+        margin: 0;
+      }
+      #ui .panel.hud-buttons {
+        right: 2%;
+        top: 3%;
+        padding: calc(var(--px) * 1px);
+        border-width: calc(var(--px) * 0.5px);
+        font-size: 0.8em;
+      }
       #ui .sub {
         color: #b8b0ff;
       }

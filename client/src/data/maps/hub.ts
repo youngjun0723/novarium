@@ -1,0 +1,45 @@
+// 노바리움 본관 (허브). 오리지널 배치 — docs/02-세계관.md §2:
+// 둥근 중앙 홀 바닥에 네 원소 문양, 위쪽 벽에 각 마을로 이어지는 이동문.
+import type { Legend } from '../../world/tilemap';
+import { Tile } from '../../world/tiles';
+
+export const HUB_MAP: readonly string[] = [
+  '##############################',
+  '#####f#####i######n#####s#####',
+  '#............................#',
+  '#..P......................P..#',
+  '#............................#',
+  '#.........~~~~~~~~~~.........#',
+  '#.........~~~1122~~~.........#',
+  '#..P......~~~3344~~~......P..#',
+  '#.........~~~~~~~~~~.........#',
+  '#............................#',
+  '#............................#',
+  '#..P..........HH..........P..#',
+  '#............................#',
+  '#.B..........................#',
+  '#............................#',
+  '#.............@..............#',
+  '##############################',
+];
+
+const floor = (x: number, y: number) => ((x + y) % 2 === 0 ? Tile.FLOOR : Tile.FLOOR_ALT);
+
+export const HUB_LEGEND: Legend = {
+  '#': { tile: Tile.WALL, solid: true },
+  '.': { tile: floor, solid: false },
+  '@': { tile: floor, solid: false, marker: 'spawn' },
+  P: { tile: Tile.PILLAR, solid: true },
+  '~': { tile: Tile.CARPET, solid: false },
+  '1': { tile: Tile.EMBLEM_FIRE, solid: false },
+  '2': { tile: Tile.EMBLEM_FROST, solid: false },
+  '3': { tile: Tile.EMBLEM_NATURE, solid: false },
+  '4': { tile: Tile.EMBLEM_STORM, solid: false },
+  // MVP 마을 문은 열림 (M3-2에서 밟으면 이동), 후속 마을 문은 봉인
+  f: { tile: Tile.DOOR_FIRE, solid: false, marker: 'door-fire' },
+  i: { tile: Tile.DOOR_FROST, solid: false, marker: 'door-frost' },
+  n: { tile: Tile.DOOR_NATURE_SEALED, solid: true, marker: 'door-nature' },
+  s: { tile: Tile.DOOR_STORM_SEALED, solid: true, marker: 'door-storm' },
+  H: { tile: Tile.PODIUM, solid: true, marker: 'podium' },
+  B: { tile: Tile.BOARD, solid: true, marker: 'board' },
+};

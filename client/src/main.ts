@@ -21,6 +21,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
     zoom: integerZoom(window.innerWidth, window.innerHeight),
   },
+  physics: { default: 'arcade', arcade: { debug: false } },
   scene: [BootScene, TitleScene, LoginScene, AvatarScene, HubScene, PracticeScene],
 });
 
