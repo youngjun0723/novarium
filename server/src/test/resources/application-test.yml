@@ -1,0 +1,6 @@
+# 테스트 전용 설정. build.gradle의 test 태스크가 test 프로필을 켠다.
+novarium:
+  jwt:
+    secret: test-secret-test-secret-test-secret-0123456789
+    # 통합 테스트에서 "옛 토큰 재사용 → 계정 토큰 전부 폐기"를 바로 확인하려고 유예 시간을 끈다
+    refresh-reuse-grace: 0s

@@ -5,12 +5,12 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M2 인증 + 학생
-- **다음 작업**: M2-1 계정/인증
+- **다음 작업**: M2-2 학생 생성/조회
 - **막힌 것**: 없음
 
 ## 실행 방법
 
-준비물: Node 18+, JDK 아무 버전(빌드용 JDK 21은 Gradle이 자동 설치). 환경 변수는 `.env.example`을 `.env`로 복사해서 채운다.
+준비물: Node 18+, JDK 아무 버전(빌드용 JDK 21은 Gradle이 자동 설치). **`.env.example`을 루트 `.env`로 복사하고 `JWT_SECRET`(32바이트 이상)을 채워야 서버가 뜬다** (서버가 `../.env`를 자동으로 읽음).
 
 ```
 # 서버 — http://localhost:8080 (헬스: /actuator/health, API 문서: /swagger-ui.html)
@@ -58,9 +58,15 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-20 | 프리셋 id ↔ pixelfx 모듈 일치를 Vitest로 자동 검사 | pixelfx 업데이트로 id가 바뀌면 테스트가 바로 실패 |
 | 2026-11-20 | 연습장 허수아비는 시전자에서 190px 고정, act 없는 마법은 자체 act(자세·타격)를 붙임 | fireball-throw의 대상 거리가 190 고정. 6종 모두 같은 연출 흐름(시전→타격 정지→흔들림→허수아비 반응) |
 | 2026-11-20 | FxLayer를 step()/render()로 분리 | 시전 act가 끝난 프레임에 대기 자세로 바꿔 캐릭터가 사라지는 프레임을 없앰 |
+| 2026-11-20 | 리프레시 토큰은 DB 저장 + 회전 + 재사용 탐지 (사용자 확인, refresh_token 테이블 추가) | 탈취·로그아웃 대응 가능. access는 무상태 JWT 유지 |
+| 2026-11-20 | JWT 검증은 Spring Security OAuth2 Resource Server(Nimbus, HS256) | 직접 만든 필터보다 서명·만료 검증 실수가 적음 |
+| 2026-11-20 | 재발급 실패 시에도 "모두 폐기"는 커밋 (`@Transactional(noRollbackFor = BusinessException)`) | 예외로 롤백되면 탈취 대응이 사라짐. 통합 테스트로 확인 |
+| 2026-11-20 | 리프레시 재사용 유예 10초 + 동시 요청은 거절만 | 탭 2개·재시도 같은 정상 상황을 탈취로 오인해 전부 로그아웃시키지 않게 (코드 리뷰 반영) |
+| 2026-11-20 | 보안용 난수는 SecureRandom (RandomProvider 규칙의 예외, CLAUDE.md에 명시) | 토큰은 예측 불가능해야 함 |
 
 ## 작업 로그
 
+- 2026-11-20 — [M2-1] 계정/인증: signup·login·refresh API, Flyway V1(account, refresh_token), 공통 에러 응답(BusinessException·ErrorCode·GlobalExceptionHandler), Clock 빈. 테스트 28건 통과(서비스 15, API 9, 기타 4). 실제 서버로 201/409/401/토큰 인증 확인. 코드 리뷰 지적 4건 반영(만료 Bearer로도 재발급, 한글 비번 72바이트 검사, /error 공개+예외 기본 처리, 동시 재발급 유예). 다음: M2-2
 - 2026-11-20 — [M1-3] 연습장 씬: PracticeScene(허수아비 + 마법 6종 버튼, 키 1~6), FxLayer에 act 재생·타격 정지 동기화·카메라 흔들림 추가. 6종 모두 재생 확인, 화염구·서리 폭발 재생 중 60fps(최악 17ms), 콘솔 오류 없음. 시연 GIF docs/media/m1-practice-room.gif(640×360, 10fps). M1 완료. 다음: M2-1
 - 2026-11-20 — [M1-2] 이펙트 프리셋: src/fx/presets.ts에 마법 6종(id·모듈·기준점·오프셋·act·루프 재생 시간), presets.test.ts 13건 통과(일부러 틀린 id로 실패 확인). 06-이펙트매핑.md의 id 37개 실제 파일 대조 — healing-ring → heal-aoe, spawn 폴더명 수정. effects.ts는 presets.ts로 대체. 다음: M1-3
 - 2026-11-20 — [M1-1] FxLayer 구현(스파이크 성공): pixelfx 프레임 → ImageData → Phaser CanvasTexture(back/front). 클릭 위치에 ice/frost-nova 재생, 3.4초 후 자동 제거 확인. 측정: 대기 60.7fps, 5개 동시 60.1fps(최악 프레임 17ms), 콘솔 오류 없음. pixelfx 타입은 src/fx/pixelfx.d.ts에 직접 선언. 다음: M1-2
