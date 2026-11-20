@@ -70,7 +70,7 @@ export class LoginScene extends Phaser.Scene {
   private async enterGame(): Promise<void> {
     try {
       await students.me();
-      this.scene.start('Hub');
+      this.scene.start('World');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'STUDENT_NOT_FOUND') {
         this.scene.start('Avatar');

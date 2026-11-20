@@ -113,6 +113,19 @@
         left: 36%;
         top: 26%;
       }
+      /* 장소에 들어설 때 잠깐 보이는 이름 */
+      #ui .panel.place-name {
+        left: 50%;
+        top: 20%;
+        transform: translateX(-50%);
+        font-size: 1.3em;
+        color: #e8e4ff;
+        text-shadow: 0 0 calc(var(--px) * 2px) #0b0a14;
+        transition: opacity 0.8s;
+      }
+      #ui .panel.place-name.fade {
+        opacity: 0;
+      }
       /* 맵 위 HUD: 작게, 화면 가장자리에 */
       #ui .panel.hud {
         left: 2%;

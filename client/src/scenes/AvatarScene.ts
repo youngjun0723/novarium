@@ -79,7 +79,7 @@ export class AvatarScene extends Phaser.Scene {
       message.clear();
       try {
         await busy([create], () => students.create(name.value, this.element, this.appearance));
-        this.scene.start('Hub');
+        this.scene.start('World');
       } catch (error) {
         message.showError(error);
       }

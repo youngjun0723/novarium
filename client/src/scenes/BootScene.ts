@@ -12,13 +12,15 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    // 장소 이동 전환은 다른 씬 위에 계속 떠 있는 Transition 씬이 맡는다
+    if (!this.scene.isActive('Transition')) this.scene.launch('Transition');
     if (!auth.isLoggedIn()) {
       this.scene.start('Title');
       return;
     }
     students
       .me()
-      .then(() => this.scene.start('Hub'))
+      .then(() => this.scene.start('World'))
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.code === 'STUDENT_NOT_FOUND') {
           this.scene.start('Avatar');

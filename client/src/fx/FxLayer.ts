@@ -42,11 +42,16 @@ class FxSurface {
 }
 
 export interface FxLayerConfig {
+  /** 월드 레이어면 맵 전체 크기, 화면 레이어면 화면 크기 */
   width: number;
   height: number;
   /** 뒤 레이어(캐릭터 아래) depth. 앞 레이어는 frontDepth. */
   backDepth?: number;
   frontDepth?: number;
+  /** true면 카메라를 따라 움직이지 않는 화면 고정 레이어 (날씨, 화면 전환) */
+  fixed?: boolean;
+  /** 레이어 전체 투명도 (예: 약한 눈보라) */
+  alpha?: number;
 }
 
 /**
@@ -67,9 +72,13 @@ export class FxLayer {
     this.scene = scene;
     const id = FxLayer.nextId++;
     this.keys = { back: `fx-back-${id}`, front: `fx-front-${id}` };
-    const { width, height, backDepth = -10, frontDepth = 1000 } = config;
+    const { width, height, backDepth = -10, frontDepth = 1000, fixed = false, alpha = 1 } = config;
     this.back = new FxSurface(scene, this.keys.back, width, height, backDepth);
     this.front = new FxSurface(scene, this.keys.front, width, height, frontDepth);
+    for (const surface of [this.back, this.front]) {
+      surface.sprite.setAlpha(alpha);
+      if (fixed) surface.sprite.setScrollFactor(0);
+    }
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
   }
 

@@ -1,0 +1,61 @@
+// 맵 레지스트리: 맵 데이터 + 이동문 링크 + 분위기 이펙트. 링크 무결성은 registry.test.ts가 확인한다.
+import type { MapLink } from '../../world/links';
+import type { Legend } from '../../world/tilemap';
+import { EMBER_LEGEND, EMBER_MAP } from './ember';
+import { FROST_LEGEND, FROST_MAP } from './frost';
+import { HUB_LEGEND, HUB_MAP } from './hub';
+
+export type MapId = 'hub' | 'ember' | 'frost';
+
+/** src/fx/ambient.ts의 분위기 이펙트 이름 (데이터는 pixelfx를 직접 모른다) */
+export type AmbientKey = 'torch' | 'brazier' | 'blizzard' | 'aurora';
+
+export interface MapDef {
+  id: MapId;
+  /** 도착할 때 잠깐 보여 줄 장소 이름 */
+  title: string;
+  rows: readonly string[];
+  legend: Legend;
+  /** 문 마커 → 목적지 */
+  links: Readonly<Record<string, MapLink & { to: MapId }>>;
+  /** 마커 위치에 놓는 루프 이펙트 */
+  props?: readonly { marker: string; effect: AmbientKey }[];
+  /** 화면 전체에 깔리는 날씨 (alpha로 세기 조절) */
+  weather?: readonly { effect: AmbientKey; alpha: number }[];
+}
+
+export const MAPS: Readonly<Record<MapId, MapDef>> = {
+  hub: {
+    id: 'hub',
+    title: '노바리움 본관',
+    rows: HUB_MAP,
+    legend: HUB_LEGEND,
+    links: {
+      'door-fire': { to: 'ember', arrive: 'spawn' },
+      'door-frost': { to: 'frost', arrive: 'spawn' },
+    },
+  },
+  ember: {
+    id: 'ember',
+    title: '잿불 언덕',
+    rows: EMBER_MAP,
+    legend: EMBER_LEGEND,
+    links: { 'door-hub': { to: 'hub', arrive: 'arrive-fire' } },
+    props: [
+      { marker: 'torch', effect: 'torch' },
+      { marker: 'brazier', effect: 'brazier' },
+    ],
+  },
+  frost: {
+    id: 'frost',
+    title: '서리호수 마을',
+    rows: FROST_MAP,
+    legend: FROST_LEGEND,
+    links: { 'door-hub': { to: 'hub', arrive: 'arrive-frost' } },
+    // 오로라는 하늘 배경용 이펙트라 내려다보는 맵에선 은은하게만, 눈보라는 "약하게" (06-이펙트매핑.md)
+    weather: [
+      { effect: 'aurora', alpha: 0.25 },
+      { effect: 'blizzard', alpha: 0.4 },
+    ],
+  },
+};

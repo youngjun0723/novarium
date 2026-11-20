@@ -6,7 +6,7 @@ import { Tile } from '../../world/tiles';
 export const HUB_MAP: readonly string[] = [
   '##############################',
   '#####f#####i######n#####s#####',
-  '#............................#',
+  '#....F.....I.................#',
   '#..P......................P..#',
   '#............................#',
   '#.........~~~~~~~~~~.........#',
@@ -29,6 +29,9 @@ export const HUB_LEGEND: Legend = {
   '#': { tile: Tile.WALL, solid: true },
   '.': { tile: floor, solid: false },
   '@': { tile: floor, solid: false, marker: 'spawn' },
+  // 마을에서 돌아오면 나타나는 자리 (각 이동문 바로 앞)
+  F: { tile: floor, solid: false, marker: 'arrive-fire' },
+  I: { tile: floor, solid: false, marker: 'arrive-frost' },
   P: { tile: Tile.PILLAR, solid: true },
   '~': { tile: Tile.CARPET, solid: false },
   '1': { tile: Tile.EMBLEM_FIRE, solid: false },
