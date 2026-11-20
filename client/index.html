@@ -20,10 +20,158 @@
       canvas {
         image-rendering: pixelated;
       }
+
+      /* 캔버스 위 HTML UI (src/ui/overlay.ts가 위치·배율을 맞춘다). 1 게임 픽셀 = var(--px) 화면 픽셀 */
+      #ui {
+        --px: 3;
+        --ink: #e8e4ff;
+        --line: #8a7cff;
+        --bg: #24203fee;
+        position: fixed;
+        pointer-events: none;
+        font-family: monospace;
+        color: var(--ink);
+        font-size: calc(var(--px) * 7px);
+      }
+      #ui .panel {
+        position: absolute;
+        pointer-events: auto;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--px) * 3px);
+        padding: calc(var(--px) * 6px);
+        background: var(--bg);
+        border: var(--px) solid var(--line);
+      }
+      #ui .panel.center {
+        left: 50%;
+        top: 50%;
+        width: 60%;
+        transform: translate(-50%, -50%);
+      }
+      #ui .panel.right {
+        right: 4%;
+        top: 6%;
+        width: 52%;
+        max-height: 88%;
+        overflow-y: auto;
+      }
+      #ui .panel.bottom {
+        left: 50%;
+        bottom: 6%;
+        transform: translateX(-50%);
+        padding: calc(var(--px) * 3px);
+      }
+      #ui h1 {
+        margin: 0;
+        font-size: 1.2em;
+        color: #b8b0ff;
+      }
+      #ui .field {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--px) * 1px);
+        font-size: 0.85em;
+      }
+      #ui input,
+      #ui button {
+        font: inherit;
+        color: var(--ink);
+        background: #0b0a14;
+        border: var(--px) solid #3a3560;
+        padding: calc(var(--px) * 2px);
+        border-radius: 0;
+      }
+      #ui input:focus {
+        outline: none;
+        border-color: var(--line);
+      }
+      #ui button {
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      /* 테두리 없는 글자 전용 패널 (캔버스 8px로는 한글이 뭉개져서 HTML로 그린다) */
+      #ui .panel.plain {
+        background: none;
+        border: none;
+        padding: 0;
+        pointer-events: none;
+        gap: calc(var(--px) * 2px);
+      }
+      #ui .panel.plain p {
+        margin: 0;
+      }
+      #ui .panel.title-sub {
+        left: 50%;
+        top: 52%;
+        transform: translateX(-50%);
+        align-items: center;
+        text-align: center;
+      }
+      #ui .panel.info {
+        left: 36%;
+        top: 26%;
+      }
+      #ui .sub {
+        color: #b8b0ff;
+      }
+      #ui .dim {
+        color: #8a84b8;
+      }
+      #ui .blink {
+        animation: blink 1.4s steps(2, jump-none) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.3;
+        }
+      }
+      #ui button:hover:not(:disabled),
+      #ui button.selected {
+        border-color: var(--line);
+        background: #3b3a7a;
+      }
+      #ui button.primary {
+        background: #5a3b9a;
+        border-color: var(--line);
+      }
+      #ui button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      #ui .row {
+        display: flex;
+        gap: calc(var(--px) * 2px);
+        align-items: center;
+      }
+      #ui .row > * {
+        flex: 1;
+      }
+      #ui .stepper > span:first-child {
+        flex: 2;
+      }
+      #ui .stepper .value {
+        text-align: center;
+      }
+      #ui button.small {
+        flex: 0 0 auto;
+        padding: 0 calc(var(--px) * 2px);
+      }
+      #ui .message {
+        margin: 0;
+        min-height: 1.2em;
+        font-size: 0.85em;
+        color: #ff9a8a;
+      }
+      #ui .message[data-kind='info'] {
+        color: #9fe6ff;
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="ui"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

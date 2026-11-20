@@ -31,6 +31,7 @@ export class PracticeScene extends Phaser.Scene {
     this.fx = new FxLayer(this, { width: GAME_WIDTH, height: GAME_HEIGHT });
     this.stage = new PracticeStage(this.fx, { casterX: CASTER_X, floorY: FLOOR_Y });
     this.createButtons();
+    this.input.keyboard?.once('keydown-ESC', () => this.scene.start('Hub'));
   }
 
   update(_time: number, delta: number): void {
@@ -52,7 +53,7 @@ export class PracticeScene extends Phaser.Scene {
     for (let x = 0; x < GAME_WIDTH; x += 24)
       g.lineBetween(x + 0.5, FLOOR_Y + 4, x + 0.5, FLOOR_Y + 14);
     this.add
-      .text(4, 4, 'PRACTICE ROOM  [1-6]', {
+      .text(4, 4, 'PRACTICE ROOM  [1-6]  ESC: 본관', {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#8a84b8',
