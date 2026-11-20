@@ -4,8 +4,8 @@
 
 ## 현재 상태
 
-- **현재 마일스톤**: M1 이펙트 연결 스파이크 + 연습장
-- **다음 작업**: M1-3 연습장 씬
+- **현재 마일스톤**: M2 인증 + 학생
+- **다음 작업**: M2-1 계정/인증
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -56,9 +56,12 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-20 | FxLayer는 back/front 두 CanvasTexture, 이펙트가 없으면 합성 생략 | 캐릭터 앞뒤 배치 + 대기 중 CPU 낭비 방지 |
 | 2026-11-20 | FIRE_1 이펙트를 fire/candle → impacts/hit-spark로 변경 (사용자 확인) | candle은 양초 소품 루프, hit-flash는 피격 반응이라 "불씨 튕기기"와 안 맞음 |
 | 2026-11-20 | 프리셋 id ↔ pixelfx 모듈 일치를 Vitest로 자동 검사 | pixelfx 업데이트로 id가 바뀌면 테스트가 바로 실패 |
+| 2026-11-20 | 연습장 허수아비는 시전자에서 190px 고정, act 없는 마법은 자체 act(자세·타격)를 붙임 | fireball-throw의 대상 거리가 190 고정. 6종 모두 같은 연출 흐름(시전→타격 정지→흔들림→허수아비 반응) |
+| 2026-11-20 | FxLayer를 step()/render()로 분리 | 시전 act가 끝난 프레임에 대기 자세로 바꿔 캐릭터가 사라지는 프레임을 없앰 |
 
 ## 작업 로그
 
+- 2026-11-20 — [M1-3] 연습장 씬: PracticeScene(허수아비 + 마법 6종 버튼, 키 1~6), FxLayer에 act 재생·타격 정지 동기화·카메라 흔들림 추가. 6종 모두 재생 확인, 화염구·서리 폭발 재생 중 60fps(최악 17ms), 콘솔 오류 없음. 시연 GIF docs/media/m1-practice-room.gif(640×360, 10fps). M1 완료. 다음: M2-1
 - 2026-11-20 — [M1-2] 이펙트 프리셋: src/fx/presets.ts에 마법 6종(id·모듈·기준점·오프셋·act·루프 재생 시간), presets.test.ts 13건 통과(일부러 틀린 id로 실패 확인). 06-이펙트매핑.md의 id 37개 실제 파일 대조 — healing-ring → heal-aoe, spawn 폴더명 수정. effects.ts는 presets.ts로 대체. 다음: M1-3
 - 2026-11-20 — [M1-1] FxLayer 구현(스파이크 성공): pixelfx 프레임 → ImageData → Phaser CanvasTexture(back/front). 클릭 위치에 ice/frost-nova 재생, 3.4초 후 자동 제거 확인. 측정: 대기 60.7fps, 5개 동시 60.1fps(최악 프레임 17ms), 콘솔 오류 없음. pixelfx 타입은 src/fx/pixelfx.d.ts에 직접 선언. 다음: M1-2
 - 2026-11-20 — [M0-4] 공통 설정: .env.example, Spotless(서버, 기존 코드 2칸 들여쓰기로 정렬), ESLint+Prettier(클라이언트), 실행·검사 방법 정리. spotlessCheck test / lint·format:check·build 모두 통과. M0 완료. 다음: M1-1

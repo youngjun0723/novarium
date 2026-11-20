@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, integerZoom } from './config';
 import { BootScene } from './scenes/BootScene';
+import { PracticeScene } from './scenes/PracticeScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -15,7 +16,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
     zoom: integerZoom(window.innerWidth, window.innerHeight),
   },
-  scene: [BootScene],
+  scene: [BootScene, PracticeScene],
 });
 
 window.addEventListener('resize', () => {

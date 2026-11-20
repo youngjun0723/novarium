@@ -1,6 +1,6 @@
 // MVP 마법 6종의 이펙트 프리셋 (docs/06-이펙트매핑.md §1).
 // id는 pixelfx 카탈로그 경로(src/fx/<category>/<name>)와 같아야 한다 → presets.test.ts가 확인한다.
-import type { FxModule } from 'pixelfx';
+import type { FxModule, FxOptions } from 'pixelfx';
 import * as fireballThrow from 'pixelfx/fx/moves/fireball-throw';
 import * as fireTornado from 'pixelfx/fx/fire/fire-tornado';
 import * as frostBreath from 'pixelfx/fx/ice/frost-breath';
@@ -25,6 +25,10 @@ export interface FxPreset {
   readonly act: boolean;
   /** 루프 이펙트를 몇 초 재생하고 stop()할지. 원샷은 생략 */
   readonly playSeconds?: number;
+  /** true면 시전자 쪽에서 대상까지 playSeconds 동안 날아간다 (투사체) */
+  readonly travel?: boolean;
+  /** 이펙트 고유 옵션 (예: frost-nova의 reach) */
+  readonly options?: Readonly<FxOptions>;
 }
 
 // 오프셋은 시작값이다. 연습장(M1-3)에서 허수아비와 맞춰 보며 조정한다.
@@ -65,7 +69,8 @@ export const SPELL_FX: Readonly<Record<SpellCode, FxPreset>> = {
     anchor: 'caster',
     offset: { x: 12, y: -18 },
     act: false,
-    playSeconds: 0.8,
+    playSeconds: 0.4,
+    travel: true,
   },
   FROST_3: {
     id: 'ice/frost-nova',
@@ -73,5 +78,7 @@ export const SPELL_FX: Readonly<Record<SpellCode, FxPreset>> = {
     anchor: 'caster',
     offset: { x: 0, y: 0 },
     act: true,
+    // 연습장 허수아비(190px)까지 얼음이 닿게 넓힌다 (기본 104)
+    options: { reach: 200 },
   },
 };
