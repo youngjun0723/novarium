@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M0 환경 준비
-- **다음 작업**: M0-1 플러그인 설치 확인
+- **다음 작업**: M0-2 서버 프로젝트 생성
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -24,8 +24,8 @@ cd client && npm install && npm run dev
 
 | 항목 | 버전 | 확인일 |
 |---|---|---|
-| pixelfx | | |
-| ECC | | |
+| pixelfx | 0.3.1 (project scope, commit 5294518) | 2026-11-20 |
+| ECC | 2.2.3 (project scope, commit 4adeee6) | 2026-11-20 |
 | Java | 21 | |
 | Spring Boot | | |
 | Phaser | | |
@@ -39,4 +39,5 @@ cd client && npm install && npm run dev
 
 ## 작업 로그
 
+- 2026-11-20 — [M0-1] 플러그인 설치 확인: pixelfx 0.3.1, ECC 2.2.3 모두 활성(프로젝트 범위, `.claude/settings.json`의 enabledPlugins로 공유). 다음: M0-2 서버 프로젝트 생성
 - 2026-11-20 — 기획서·설계 문서·CLAUDE.md 작성 (claude.ai에서)
