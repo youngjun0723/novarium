@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: novarium
+  datasource:
+    # 로컬 개발: 인메모리 H2 (MySQL 호환 모드). 배포 시 프로필로 MySQL 전환
+    url: jdbc:h2:mem:novarium;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate   # 스키마는 Flyway로만 변경
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
