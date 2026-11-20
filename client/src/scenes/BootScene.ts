@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { EFFECTS } from '../fx/effects';
+import { SPELL_FX } from '../fx/presets';
 import { FxLayer } from '../fx/FxLayer';
 
 /**
@@ -31,7 +31,7 @@ export class BootScene extends Phaser.Scene {
       .setDepth(2000);
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      this.fx.spawn(EFFECTS.frostNova, {
+      this.fx.spawn(SPELL_FX.FROST_3.effect, {
         x: Math.round(pointer.worldX),
         y: Math.round(pointer.worldY),
       });
