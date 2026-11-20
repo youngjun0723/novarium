@@ -4,20 +4,30 @@
 
 ## 현재 상태
 
-- **현재 마일스톤**: M0 환경 준비
-- **다음 작업**: M0-4 공통 설정
+- **현재 마일스톤**: M1 이펙트 연결 스파이크 + 연습장
+- **다음 작업**: M1-1 FxLayer 구현
 - **막힌 것**: 없음
 
 ## 실행 방법
 
-(M0에서 채운다)
+준비물: Node 18+, JDK 아무 버전(빌드용 JDK 21은 Gradle이 자동 설치). 환경 변수는 `.env.example`을 `.env`로 복사해서 채운다.
 
 ```
-# 서버
+# 서버 — http://localhost:8080 (헬스: /actuator/health, API 문서: /swagger-ui.html)
 cd server && ./gradlew bootRun
 
-# 클라이언트
+# 클라이언트 — http://localhost:5173
 cd client && npm install && npm run dev
+```
+
+검사 (커밋 전에 돌린다):
+
+```
+# 서버: 포맷 검사 + 테스트  (포맷 자동 정리: ./gradlew spotlessApply)
+cd server && ./gradlew spotlessCheck test
+
+# 클라이언트: 린트 + 포맷 검사 + 빌드  (포맷 자동 정리: npm run format)
+cd client && npm run lint && npm run format:check && npm run build
 ```
 
 ## 버전 기록
@@ -28,7 +38,8 @@ cd client && npm install && npm run dev
 | ECC | 2.2.3 (project scope, commit 4adeee6) | 2026-11-20 |
 | Java | 21 (Gradle toolchain 자동 설치, 로컬 JDK는 24) | 2026-11-20 |
 | Spring Boot | 4.1.2 (Gradle 9.9.1, springdoc 3.2.0) | 2026-11-20 |
-| Phaser | 4.2.1 (Vite 8.3.8, TypeScript 7.0.2, pixelfx는 커밋 5294518 고정) | 2026-11-20 |
+| 포맷·린트 | Spotless 8.11.0 + google-java-format 2.0.0 / ESLint 10.15 + typescript-eslint 8.73 + Prettier 3.10 | 2026-11-20 |
+| Phaser | 4.2.1 (Vite 8.3.8, TypeScript 6.0.3, pixelfx는 커밋 5294518 고정) | 2026-11-20 |
 
 ## 주요 결정 (ADR 요약)
 
@@ -39,9 +50,12 @@ cd client && npm install && npm run dev
 | 2026-11-20 | Java 21은 Gradle toolchain(foojay)으로 자동 설치 | 개발 PC JDK 버전과 무관하게 같은 JDK로 빌드 |
 | 2026-11-20 | 보안 기본값: health·Swagger만 공개, 나머지 401 | JWT(M2-1) 전에도 API가 실수로 열리지 않게 |
 | 2026-11-20 | 화면 확대는 Scale.NONE + 정수 zoom(창 크기에 맞춰 재계산) | Scale.FIT은 소수 배율이 나와 픽셀이 뭉개짐 |
+| 2026-11-20 | 클라이언트 TypeScript 7 → 6.0.3으로 내림 | typescript-eslint가 TS <6.1만 지원. 지원되면 다시 올림 |
+| 2026-11-20 | pixelfx import 제한을 ESLint 규칙(no-restricted-imports)으로 강제 | src/fx/ 밖에서 직접 쓰면 lint 실패 |
 
 ## 작업 로그
 
+- 2026-11-20 — [M0-4] 공통 설정: .env.example, Spotless(서버, 기존 코드 2칸 들여쓰기로 정렬), ESLint+Prettier(클라이언트), 실행·검사 방법 정리. spotlessCheck test / lint·format:check·build 모두 통과. M0 완료. 다음: M1-1
 - 2026-11-20 — [M0-3] 클라이언트 프로젝트 생성: Vite + TS(strict) + Phaser 4.2.1 + pixelfx. 빈 BootScene(격자) 320×180, 1100×700 창에서 3배·800×500에서 2배 확대 확인, 콘솔 오류 없음. 다음: M0-4
 - 2026-11-20 — [M0-2] 서버 프로젝트 생성: Spring Boot 4.1.2 + Java 21(toolchain), H2(MySQL 모드)·Flyway·JPA(ddl-auto=validate)·Security(무상태)·Actuator·springdoc. SecurityConfigTest 3건 통과, bootRun 후 /actuator/health 200 확인. 다음: M0-3
 - 2026-11-20 — [M0-1] 플러그인 설치 확인: pixelfx 0.3.1, ECC 2.2.3 모두 활성(프로젝트 범위, `.claude/settings.json`의 enabledPlugins로 공유). 다음: M0-2 서버 프로젝트 생성
