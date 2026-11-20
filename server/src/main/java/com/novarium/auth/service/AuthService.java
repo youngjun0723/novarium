@@ -10,6 +10,7 @@ import com.novarium.auth.dto.TokenResponse;
 import com.novarium.auth.repository.AccountRepository;
 import com.novarium.auth.repository.RefreshTokenRepository;
 import com.novarium.common.exception.BusinessException;
+import com.novarium.common.exception.DataIntegrity;
 import com.novarium.common.exception.ErrorCode;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -69,7 +70,10 @@ public class AuthService {
               Account.create(email, passwordEncoder.encode(request.password()), clock.instant()));
       return new SignupResponse(account.getId(), account.getEmail());
     } catch (DataIntegrityViolationException e) {
-      throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
+      if (DataIntegrity.violates(e, "uk_account_email")) {
+        throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
+      }
+      throw e;
     }
   }
 

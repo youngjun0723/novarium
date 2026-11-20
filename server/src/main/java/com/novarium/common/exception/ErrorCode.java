@@ -16,7 +16,11 @@ public enum ErrorCode {
   // 인증
   INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다"),
   INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "다시 로그인해 주세요"),
-  DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 가입된 이메일입니다");
+  DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 가입된 이메일입니다"),
+
+  // 학생
+  STUDENT_NOT_FOUND(HttpStatus.NOT_FOUND, "아직 학생을 만들지 않았습니다"),
+  STUDENT_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 학생이 있습니다 (계정당 한 명)");
 
   private final HttpStatus status;
   private final String message;

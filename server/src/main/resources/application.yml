@@ -4,6 +4,7 @@ spring:
   config:
     # 저장소 루트의 .env(커밋 안 함)를 속성으로 읽는다. server/에서 실행하든 루트에서 실행하든 찾도록 두 경로, 없으면 건너뜀
     import:
+      - classpath:game-balance.yml
       - optional:file:../.env[.properties]
       - optional:file:./.env[.properties]
   datasource:

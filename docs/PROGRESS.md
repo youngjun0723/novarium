@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M2 인증 + 학생
-- **다음 작업**: M2-2 학생 생성/조회
+- **다음 작업**: M2-3 클라이언트 로그인·아바타 생성 화면
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -63,9 +63,14 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-20 | 재발급 실패 시에도 "모두 폐기"는 커밋 (`@Transactional(noRollbackFor = BusinessException)`) | 예외로 롤백되면 탈취 대응이 사라짐. 통합 테스트로 확인 |
 | 2026-11-20 | 리프레시 재사용 유예 10초 + 동시 요청은 거절만 | 탭 2개·재시도 같은 정상 상황을 탈취로 오인해 전부 로그아웃시키지 않게 (코드 리뷰 반영) |
 | 2026-11-20 | 보안용 난수는 SecureRandom (RandomProvider 규칙의 예외, CLAUDE.md에 명시) | 토큰은 예측 불가능해야 함 |
+| 2026-11-20 | 기력은 조회 때 계산만, 소비 직전에만 저장(남은 시간 이월) | 스케줄러·잦은 쓰기 없이 정확. 고정 Clock으로 경계값 테스트 |
+| 2026-11-20 | 외형은 JSON 대신 skin/hair/outfit 정수 컬럼 3개(@Embeddable) | 범위를 DB·검증으로 강제 가능, JSON 직렬화 불필요. ERD 수정 |
+| 2026-11-20 | 계정 id는 `@CurrentAccountId`(JWT sub)로만 받는다 | 본문·경로로 받지 않아 남의 계정으로 위장 불가 = 소유자 확인을 구조로 보장 |
+| 2026-11-20 | 수치는 game-balance.yml(balance.student.*) | CLAUDE.md 규칙, 문서 03과 함께 관리 |
 
 ## 작업 로그
 
+- 2026-11-20 — [M2-2] 학생 생성/조회: POST /students, GET /students/me, Flyway V2(student, CHECK 제약), game-balance.yml, @CurrentAccountId. 기력 회복 도메인 테스트(고정 Clock) 포함 서버 테스트 56건 통과. 리뷰 반영: 유니크 제약만 409로 매핑(FK·CHECK 위반은 500, 가입도 동일), game-balance 값 시작 시 검증(DB CHECK 상한과 연동), 회복 간격 1ms 미만 거부, 시계 역행 시 nextEnergyAt 상한, 이름 NFC 정규화. 다음: M2-3
 - 2026-11-20 — [M2-1] 계정/인증: signup·login·refresh API, Flyway V1(account, refresh_token), 공통 에러 응답(BusinessException·ErrorCode·GlobalExceptionHandler), Clock 빈. 테스트 28건 통과(서비스 15, API 9, 기타 4). 실제 서버로 201/409/401/토큰 인증 확인. 코드 리뷰 지적 4건 반영(만료 Bearer로도 재발급, 한글 비번 72바이트 검사, /error 공개+예외 기본 처리, 동시 재발급 유예). 다음: M2-2
 - 2026-11-20 — [M1-3] 연습장 씬: PracticeScene(허수아비 + 마법 6종 버튼, 키 1~6), FxLayer에 act 재생·타격 정지 동기화·카메라 흔들림 추가. 6종 모두 재생 확인, 화염구·서리 폭발 재생 중 60fps(최악 17ms), 콘솔 오류 없음. 시연 GIF docs/media/m1-practice-room.gif(640×360, 10fps). M1 완료. 다음: M2-1
 - 2026-11-20 — [M1-2] 이펙트 프리셋: src/fx/presets.ts에 마법 6종(id·모듈·기준점·오프셋·act·루프 재생 시간), presets.test.ts 13건 통과(일부러 틀린 id로 실패 확인). 06-이펙트매핑.md의 id 37개 실제 파일 대조 — healing-ring → heal-aoe, spawn 폴더명 수정. effects.ts는 presets.ts로 대체. 다음: M1-3

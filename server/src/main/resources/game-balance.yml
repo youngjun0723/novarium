@@ -1,0 +1,9 @@
+# 게임 수치. 바꿀 때는 docs/03-시스템설계.md도 같이 고친다.
+balance:
+  student:
+    initial-stardust: 100
+    max-stardust: 999999
+    initial-energy: 100
+    max-energy: 100
+    energy-regen-interval: 5m   # 5분마다 기력 +1
+    selectable-elements: [FIRE, FROST]   # MVP. NATURE, STORM은 후속

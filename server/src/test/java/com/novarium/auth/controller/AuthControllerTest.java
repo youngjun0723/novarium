@@ -77,11 +77,11 @@ class AuthControllerTest {
     String access = JsonPath.read(renewed, "$.accessToken");
     String renewedRefresh = JsonPath.read(renewed, "$.refreshToken");
 
-    // 인증은 통과한다 (학생 API는 M2-2에서 생기므로 지금은 404, 에러 형식은 통일)
+    // 인증은 통과한다 (이 계정은 아직 학생을 만들지 않아서 404 STUDENT_NOT_FOUND)
     mockMvc
         .perform(get("/api/v1/students/me").header("Authorization", "Bearer " + access))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        .andExpect(jsonPath("$.code").value("STUDENT_NOT_FOUND"));
 
     // 회전된 이전 리프레시 토큰은 다시 쓸 수 없다
     postJson("/api/v1/auth/refresh", refreshBody(refresh))

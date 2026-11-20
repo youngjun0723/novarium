@@ -1,0 +1,104 @@
+package com.novarium.student.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.time.Instant;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+/** 기력 자연 회복: 5분마다 +1, 최대 100. 저장된 값 + 경과 시간으로 계산한다 (docs/03-시스템설계.md §1). */
+class StudentTest {
+
+  static final Instant T0 = Instant.parse("2026-11-20T03:00:00Z");
+  static final EnergyRule RULE = new EnergyRule(100, Duration.ofMinutes(5));
+
+  static Student studentWithEnergy(int energy) {
+    return Student.create(1L, "루미", Element.FIRE, new Appearance(0, 1, 2), 100, energy, T0);
+  }
+
+  @Nested
+  class 조회_시점_기력 {
+
+    @Test
+    void 시간이_안_지났으면_그대로() {
+      assertThat(studentWithEnergy(40).energyAt(T0, RULE)).isEqualTo(40);
+    }
+
+    @Test
+    void 회복_간격_직전까지는_오르지_않는다() {
+      assertThat(studentWithEnergy(40).energyAt(T0.plus(Duration.ofSeconds(299)), RULE))
+          .isEqualTo(40);
+    }
+
+    @Test
+    void 회복_간격마다_1씩_오른다() {
+      Student s = studentWithEnergy(40);
+      assertThat(s.energyAt(T0.plus(Duration.ofMinutes(5)), RULE)).isEqualTo(41);
+      assertThat(s.energyAt(T0.plus(Duration.ofMinutes(12)), RULE)).isEqualTo(42);
+    }
+
+    @Test
+    void 최대치를_넘지_않는다() {
+      assertThat(studentWithEnergy(40).energyAt(T0.plus(Duration.ofHours(10)), RULE))
+          .isEqualTo(100);
+    }
+
+    @Test
+    void 저장_시각보다_이른_시각이면_그대로_둔다() {
+      assertThat(studentWithEnergy(40).energyAt(T0.minusSeconds(60), RULE)).isEqualTo(40);
+    }
+  }
+
+  @Nested
+  class 다음_회복_시각 {
+
+    @Test
+    void 다음_틱_시각을_알려_준다() {
+      assertThat(studentWithEnergy(40).nextEnergyAt(T0.plus(Duration.ofMinutes(12)), RULE))
+          .isEqualTo(T0.plus(Duration.ofMinutes(15)));
+    }
+
+    @Test
+    void 서버_시계가_뒤로_가도_다음_회복은_회복_간격_1회_이내() {
+      Student s = studentWithEnergy(40);
+      Instant earlier = T0.minus(Duration.ofMinutes(10));
+
+      assertThat(s.nextEnergyAt(earlier, RULE)).isEqualTo(earlier.plus(Duration.ofMinutes(5)));
+    }
+
+    @Test
+    void 가득_찼으면_null() {
+      assertThat(studentWithEnergy(100).nextEnergyAt(T0, RULE)).isNull();
+      assertThat(studentWithEnergy(99).nextEnergyAt(T0.plus(Duration.ofMinutes(5)), RULE)).isNull();
+    }
+  }
+
+  @Nested
+  class 회복_반영 {
+
+    @Test
+    void 반영해도_다음_틱까지_남은_시간은_이월된다() {
+      Student s = studentWithEnergy(40);
+
+      s.regenerateEnergy(T0.plus(Duration.ofMinutes(12)), RULE);
+
+      assertThat(s.getEnergy()).isEqualTo(42);
+      assertThat(s.getEnergyUpdatedAt()).isEqualTo(T0.plus(Duration.ofMinutes(10)));
+      // 12분 시점에 반영했어도 15분에 다음 1이 오른다 (2분이 버려지지 않음)
+      assertThat(s.energyAt(T0.plus(Duration.ofMinutes(15)), RULE)).isEqualTo(43);
+    }
+
+    @Test
+    void 가득_차면_기준_시각을_지금으로_옮긴다() {
+      Student s = studentWithEnergy(98);
+      Instant later = T0.plus(Duration.ofHours(1));
+
+      s.regenerateEnergy(later, RULE);
+
+      assertThat(s.getEnergy()).isEqualTo(100);
+      // 가득 찬 동안 쌓인 시간이 나중에 기력을 쓴 직후 '공짜 회복'으로 튀어나오지 않게
+      assertThat(s.getEnergyUpdatedAt()).isEqualTo(later);
+    }
+  }
+}
