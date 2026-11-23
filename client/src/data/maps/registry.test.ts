@@ -7,8 +7,8 @@ const ids = Object.keys(MAPS) as MapId[];
 const parsed = Object.fromEntries(ids.map((id) => [id, parseMap(MAPS[id].rows, MAPS[id].legend)]));
 
 describe('맵 레지스트리', () => {
-  it('본관과 MVP 마을 2곳이 있다', () => {
-    expect([...ids].sort()).toEqual(['ember', 'frost', 'hub']);
+  it('본관, MVP 마을 2곳, 들판 2곳이 있다', () => {
+    expect([...ids].sort()).toEqual(['ashwind', 'ember', 'frost', 'frostmist', 'hub']);
   });
 
   it.each(ids)('%s: 모든 문 링크의 마커가 맵에 있고 밟을 수 있다', (id) => {
@@ -64,4 +64,35 @@ describe('맵 레지스트리', () => {
       expect(back).toBeDefined();
     }
   });
+
+  it('각 마을 ↔ 그 마을의 들판을 왕복할 수 있다', () => {
+    for (const [village, field] of [
+      ['ember', 'ashwind'],
+      ['frost', 'frostmist'],
+    ] as const) {
+      expect(Object.values(MAPS[village].links).some((l) => l.to === field)).toBe(true);
+      expect(Object.values(MAPS[field].links).some((l) => l.to === village)).toBe(true);
+    }
+  });
+
+  it('들판에만 조우가 있고, 서버 들판 코드와 심볼 자리가 맞다', () => {
+    expect(MAPS.ashwind.encounter?.field).toBe('ASHWIND_PLAINS');
+    expect(MAPS.frostmist.encounter?.field).toBe('FROSTMIST_SHORE');
+    for (const id of ['hub', 'ember', 'frost'] as const) expect(MAPS[id].encounter).toBeUndefined();
+  });
+
+  it.each(['ashwind', 'frostmist'] as const)(
+    '%s: 심볼 자리는 3곳 이상, 밟을 수 있고 도착 지점에서 걸어갈 수 있다',
+    (id) => {
+      const map = parsed[id];
+      const marker = MAPS[id].encounter?.marker ?? '';
+      const homes = map.markers[marker] ?? [];
+      expect(homes.length).toBeGreaterThanOrEqual(3);
+      const seen = reachable(map.solid, map.spawn);
+      for (const h of homes) {
+        expect(map.solid[h.y][h.x]).toBe(false);
+        expect(seen.has(`${h.x},${h.y}`)).toBe(true);
+      }
+    },
+  );
 });

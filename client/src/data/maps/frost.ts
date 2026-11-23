@@ -10,8 +10,8 @@ export const FROST_MAP: readonly string[] = [
   '#..:::::WWWWWW:::::::..#',
   '#..::::::WWWW::::::::..#',
   '#..::::::::::::::::::..#',
-  '#R....................R#',
-  '#.......SY.............#',
+  '#R....................RP',
+  '#.......SY............a>',
   '#O....................O#',
   '#...........@..........#',
   '#......................#',
@@ -34,4 +34,8 @@ export const FROST_LEGEND: Legend = {
   S: { tile: Tile.SCULPTURE, solid: true, marker: 'sculpture' },
   Y: { tile: snow, solid: true, marker: 'npc-seira' },
   h: { tile: Tile.PORTAL_HOME, solid: false, marker: 'door-hub' },
+  // 동쪽 끝: 얼음안개 물가 가는 길
+  '>': { tile: snow, solid: false, marker: 'door-field' },
+  a: { tile: snow, solid: false, marker: 'arrive-field' },
+  P: { tile: Tile.SIGNPOST_FROST, solid: true },
 };

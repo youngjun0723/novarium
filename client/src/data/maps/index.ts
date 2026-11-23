@@ -1,11 +1,14 @@
 // 맵 레지스트리: 맵 데이터 + 이동문 링크 + 분위기 이펙트. 링크 무결성은 registry.test.ts가 확인한다.
+import type { Element, Field } from '../../api';
 import type { MapLink } from '../../world/links';
+import { ASHWIND_LEGEND, ASHWIND_MAP } from './ashwind';
 import type { Legend } from '../../world/tilemap';
 import { EMBER_LEGEND, EMBER_MAP } from './ember';
 import { FROST_LEGEND, FROST_MAP } from './frost';
+import { FROSTMIST_LEGEND, FROSTMIST_MAP } from './frostmist';
 import { HUB_LEGEND, HUB_MAP } from './hub';
 
-export type MapId = 'hub' | 'ember' | 'frost';
+export type MapId = 'hub' | 'ember' | 'frost' | 'ashwind' | 'frostmist';
 
 /** src/fx/ambient.ts의 분위기 이펙트 이름 (데이터는 pixelfx를 직접 모른다) */
 export type AmbientKey = 'torch' | 'brazier' | 'blizzard' | 'aurora';
@@ -22,6 +25,8 @@ export interface MapDef {
   props?: readonly { marker: string; effect: AmbientKey }[];
   /** 화면 전체에 깔리는 날씨 (alpha로 세기 조절) */
   weather?: readonly { effect: AmbientKey; alpha: number }[];
+  /** 들판이면: 서버 들판 코드, 심볼 자리 마커, 심볼 색(원소). 몬스터 구성은 서버가 정한다 */
+  encounter?: { field: Field; marker: string; element: Element };
 }
 
 export const MAPS: Readonly<Record<MapId, MapDef>> = {
@@ -40,7 +45,10 @@ export const MAPS: Readonly<Record<MapId, MapDef>> = {
     title: '잿불 언덕',
     rows: EMBER_MAP,
     legend: EMBER_LEGEND,
-    links: { 'door-hub': { to: 'hub', arrive: 'arrive-fire' } },
+    links: {
+      'door-hub': { to: 'hub', arrive: 'arrive-fire' },
+      'door-field': { to: 'ashwind', arrive: 'spawn' },
+    },
     props: [
       { marker: 'torch', effect: 'torch' },
       { marker: 'brazier', effect: 'brazier' },
@@ -51,11 +59,31 @@ export const MAPS: Readonly<Record<MapId, MapDef>> = {
     title: '서리호수 마을',
     rows: FROST_MAP,
     legend: FROST_LEGEND,
-    links: { 'door-hub': { to: 'hub', arrive: 'arrive-frost' } },
+    links: {
+      'door-hub': { to: 'hub', arrive: 'arrive-frost' },
+      'door-field': { to: 'frostmist', arrive: 'spawn' },
+    },
     // 오로라는 하늘 배경용 이펙트라 내려다보는 맵에선 은은하게만, 눈보라는 "약하게" (06-이펙트매핑.md)
     weather: [
       { effect: 'aurora', alpha: 0.25 },
       { effect: 'blizzard', alpha: 0.4 },
     ],
+  },
+  ashwind: {
+    id: 'ashwind',
+    title: '재바람 들판',
+    rows: ASHWIND_MAP,
+    legend: ASHWIND_LEGEND,
+    links: { 'door-town': { to: 'ember', arrive: 'arrive-field' } },
+    encounter: { field: 'ASHWIND_PLAINS', marker: 'symbol', element: 'FIRE' },
+  },
+  frostmist: {
+    id: 'frostmist',
+    title: '얼음안개 물가',
+    rows: FROSTMIST_MAP,
+    legend: FROSTMIST_LEGEND,
+    links: { 'door-town': { to: 'frost', arrive: 'arrive-field' } },
+    encounter: { field: 'FROSTMIST_SHORE', marker: 'symbol', element: 'FROST' },
+    weather: [{ effect: 'blizzard', alpha: 0.3 }],
   },
 };

@@ -8,8 +8,8 @@ export const EMBER_MAP: readonly string[] = [
   '#LL..................RL#',
   '#L....b........b......##',
   '#...........D..........#',
-  '#..R.......AA.......R..#',
-  '#......................#',
+  '#..R.......AA.......R..P',
+  '#.....................a>',
   '#T....................T#',
   '#......................#',
   '#..LL..............LL..#',
@@ -34,4 +34,8 @@ export const EMBER_LEGEND: Legend = {
   b: { tile: ground, solid: true, marker: 'brazier' },
   D: { tile: ground, solid: true, marker: 'npc-dorkan' },
   h: { tile: Tile.PORTAL_HOME, solid: false, marker: 'door-hub' },
+  // 동쪽 끝: 재바람 들판 가는 길
+  '>': { tile: ground, solid: false, marker: 'door-field' },
+  a: { tile: ground, solid: false, marker: 'arrive-field' },
+  P: { tile: Tile.SIGNPOST_EMBER, solid: true },
 };

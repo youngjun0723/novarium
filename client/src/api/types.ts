@@ -37,3 +37,64 @@ export interface TokenResponse {
   expiresIn: number;
   refreshToken: string;
 }
+
+// ---- 전투 (server/.../battle/dto/BattleResponse) ----
+
+export type Field = 'ASHWIND_PLAINS' | 'FROSTMIST_SHORE';
+export type BattleStatus = 'ONGOING' | 'WON' | 'LOST' | 'FLED';
+
+export interface BattleSpell {
+  code: string;
+  element: Element;
+  target: 'SINGLE' | 'ALL';
+  mpCost: number;
+  cooldownLeft: number;
+}
+
+export interface BattleUnit {
+  id: number;
+  side: 'ALLY' | 'ENEMY';
+  kind: 'STUDENT' | 'PET' | 'MONSTER';
+  /** 학생 이름 / 펫 종 / 몬스터 코드 */
+  code: string;
+  element: Element | null;
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  gauge: number;
+  guarding: boolean;
+  alive: boolean;
+  spells: BattleSpell[];
+}
+
+/** 이벤트 한 건. type에 따라 채워지는 필드가 다르다 */
+export interface BattleEvent {
+  type: 'HIT' | 'SPELL_CAST' | 'ITEM_USED' | 'WAITED' | 'FLEE' | 'DEFEATED' | 'ENDED';
+  actor?: number;
+  target?: number;
+  spellCode?: string;
+  damage?: number;
+  elementPct?: number;
+  guarded?: boolean;
+  hpLeft?: number;
+  mpCost?: number;
+  itemCode?: string;
+  hpHealed?: number;
+  mpRestored?: number;
+  chancePct?: number;
+  success?: boolean;
+  status?: BattleStatus;
+}
+
+export interface BattleResponse {
+  id: number;
+  status: BattleStatus;
+  turn: number;
+  /** 명령을 기다리는 아군 유닛. 끝났으면 없음 */
+  actorId?: number;
+  units: BattleUnit[];
+  events: BattleEvent[];
+  rewards?: { exp: number; stardust: number; items: string[] };
+  levelsGained?: number;
+}

@@ -201,6 +201,20 @@ function portalHome(ctx: Ctx, ox: number) {
   rect(ctx, ox, 7, 6, 2, 2, '#e8e4ff');
 }
 
+/** 나무 기둥 + 화살표 판자 (west면 화살표가 왼쪽) */
+function signpost(ctx: Ctx, ox: number, base: (c: Ctx, o: number) => void, west = false) {
+  base(ctx, ox);
+  rect(ctx, ox, 7, 6, 2, 10, '#5a3a22');
+  rect(ctx, ox, 7, 6, 1, 10, '#7a5232');
+  rect(ctx, ox, 2, 3, 12, 5, '#8a6038');
+  rect(ctx, ox, 2, 3, 12, 1, '#a87a4a');
+  rect(ctx, ox, 2, 7, 12, 1, '#5a3a22');
+  // 화살표
+  rect(ctx, ox, 4, 5, 8, 1, '#f2e2c0');
+  rect(ctx, ox, west ? 5 : 10, 4, 1, 3, '#f2e2c0');
+  rect(ctx, ox, west ? 4 : 11, 5, 1, 1, '#f2e2c0');
+}
+
 /** 타일셋 텍스처를 한 번 만들어 둔다 (가로로 TILE_COUNT칸) */
 export function ensureTileset(scene: Phaser.Scene): string {
   if (scene.textures.exists(TILESET_KEY)) return TILESET_KEY;
@@ -251,6 +265,10 @@ export function ensureTileset(scene: Phaser.Scene): string {
   ]);
 
   portalHome(ctx, at(Tile.PORTAL_HOME));
+  signpost(ctx, at(Tile.SIGNPOST_EMBER), (c, o) => emberGround(c, o, false));
+  signpost(ctx, at(Tile.SIGNPOST_FROST), (c, o) => snow(c, o, false));
+  signpost(ctx, at(Tile.SIGNPOST_EMBER_W), (c, o) => emberGround(c, o, false), true);
+  signpost(ctx, at(Tile.SIGNPOST_FROST_W), (c, o) => snow(c, o, false), true);
 
   texture.refresh();
   return TILESET_KEY;

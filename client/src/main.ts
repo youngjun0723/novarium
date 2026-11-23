@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, integerZoom } from './config';
 import { AvatarScene } from './scenes/AvatarScene';
+import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
 import { TransitionScene } from './scenes/TransitionScene';
 import { WorldScene } from './scenes/WorldScene';
@@ -31,6 +32,7 @@ const game = new Phaser.Game({
     AvatarScene,
     WorldScene,
     PracticeScene,
+    BattleScene,
     TransitionScene,
   ],
 });
@@ -39,3 +41,6 @@ window.addEventListener('resize', () => {
   game.scale.setZoom(integerZoom(window.innerWidth, window.innerHeight));
 });
 syncOverlay(game);
+
+// 개발 서버에서만: 브라우저 콘솔·자동 확인에서 씬을 직접 다룰 수 있게 (배포 빌드에는 들어가지 않는다)
+if (import.meta.env.DEV) Object.assign(window, { game });

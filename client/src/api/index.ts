@@ -1,10 +1,18 @@
 // 앱에서 쓰는 API 함수. 씬은 여기서만 서버를 부른다 (CLAUDE.md: 서버 호출은 src/api를 통해서만).
 import { createHttp } from './http';
 import { createTokenStore } from './tokens';
-import type { Appearance, Element, Student, TokenResponse } from './types';
+import type { Appearance, BattleResponse, Element, Field, Student, TokenResponse } from './types';
 
 export { ApiError } from './http';
-export type { Appearance, Element, Student } from './types';
+export type {
+  Appearance,
+  BattleEvent,
+  BattleResponse,
+  BattleUnit,
+  Element,
+  Field,
+  Student,
+} from './types';
 
 function safeLocalStorage(): Storage | null {
   try {
@@ -49,5 +57,16 @@ export const students = {
 
   create(name: string, mainElement: Element, appearance: Appearance): Promise<Student> {
     return http.post<Student>('/api/v1/students', { name, mainElement, appearance });
+  },
+};
+
+export const battles = {
+  /** 들판에서 몬스터와 닿았다고 알린다. 몬스터 구성은 서버가 정한다. 진행 중 전투가 있으면 그것을 돌려준다 */
+  start(field: Field): Promise<BattleResponse> {
+    return http.post<BattleResponse>('/api/v1/battles', { field });
+  },
+
+  current(): Promise<BattleResponse> {
+    return http.get<BattleResponse>('/api/v1/battles/current');
   },
 };

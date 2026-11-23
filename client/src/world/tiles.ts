@@ -35,7 +35,13 @@ export const Tile = {
   SNOW_BOULDER: 29,
   // 공통
   PORTAL_HOME: 30,
+  // 들판 가는 길 표지판 (바닥만 다름)
+  SIGNPOST_EMBER: 31,
+  SIGNPOST_FROST: 32,
+  // 들판에서 마을로 돌아가는 길 (화살표가 서쪽)
+  SIGNPOST_EMBER_W: 33,
+  SIGNPOST_FROST_W: 34,
 } as const;
 
-export const TILE_COUNT = 31;
+export const TILE_COUNT = 35;
 export const TILE_SIZE = 16;

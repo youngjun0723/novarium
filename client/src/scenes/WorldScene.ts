@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import type { Student } from '../api';
+import { ApiError, battles, type Student } from '../api';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { MAPS, type MapDef, type MapId } from '../data/maps';
 import { NPCS, type NpcDef } from '../data/npcs';
 import { AMBIENT } from '../fx/ambient';
 import { FxLayer } from '../fx/FxLayer';
 import { PLAYER_HEIGHT, playerTexture } from '../gfx/playerTexture';
+import { SYMBOL_SIZE, symbolTexture } from '../gfx/symbolTexture';
 import { ensureTileset } from '../gfx/tileset';
 import { DialogBox } from '../ui/dialogBox';
 import { Panel } from '../ui/overlay';
@@ -13,16 +14,50 @@ import { StatusHud } from '../ui/statusHud';
 import { findTalkTarget } from '../world/interaction';
 import { linkAt, linkIndex, markerPoint, type LinkIndex } from '../world/links';
 import { velocityFor } from '../world/movement';
+import {
+  RespawnTimers,
+  createSymbol,
+  stepSymbol,
+  touches,
+  type SymbolState,
+  type WanderConfig,
+} from '../world/symbols';
 import { parseMap, type ParsedMap } from '../world/tilemap';
 import { TILE_SIZE } from '../world/tiles';
+import type { BattleData } from './BattleScene';
+import type { TitleData } from './TitleScene';
 import type { TransitionScene } from './TransitionScene';
 
 const WALK_SPEED = 72; // px/s
+
+/** 들판 심볼: 집 반경 2칸을 천천히 돌아다닌다 */
+const WANDER: WanderConfig = {
+  tileSize: TILE_SIZE,
+  radiusTiles: 2,
+  speed: 20,
+  pauseMs: [600, 1800],
+};
+/** 발밑 사이 이 거리(px) 안이면 닿은 것 */
+const CONTACT_RADIUS = 10;
+/** 전투에서 돌아온 직후 바로 옆 심볼에 다시 닿지 않게 잠깐 무시 */
+const CONTACT_GRACE_MS = 1500;
+/** 닿은 심볼은 30초 뒤 다시 나타난다 (docs/03 §3.1). 장소를 오가도 유지되게 씬 밖에 둔다 */
+const RESPAWN = new RespawnTimers(30_000);
+
+interface FieldSymbol {
+  key: string;
+  state: SymbolState;
+  sprite: Phaser.GameObjects.Image;
+  /** 위아래 흔들림 박자를 심볼마다 어긋나게 */
+  phase: number;
+}
 
 export interface WorldData {
   map?: MapId;
   /** 도착 마커 (기본: 맵의 스폰) */
   arrive?: string;
+  /** 도착 위치(px, 발밑). 전투에서 돌아올 때 닿았던 자리로 */
+  at?: { x: number; y: number };
 }
 
 type MoveKeys = Record<
@@ -34,6 +69,15 @@ type MoveKeys = Record<
 export class WorldScene extends Phaser.Scene {
   private def!: MapDef;
   private arrive = 'spawn';
+  private at?: { x: number; y: number };
+  private symbols: FieldSymbol[] = [];
+  /** 이 시각(scene time) 전에는 심볼과 닿아도 무시 */
+  private contactAfter = 0;
+  /**
+   * create()마다 1씩 오른다. Phaser는 맵이 바뀌어도 같은 WorldScene 객체를 다시 쓰므로,
+   * 전투 시작 응답이 늦게 와도 그사이 다른 맵으로 갔으면 번호가 달라 무시할 수 있다
+   */
+  private generation = 0;
   private map!: ParsedMap;
   private links!: LinkIndex<MapDef['links'][string]>;
   private layer!: Phaser.Tilemaps.TilemapLayer;
@@ -57,9 +101,11 @@ export class WorldScene extends Phaser.Scene {
   init(data: WorldData): void {
     this.def = MAPS[data.map ?? 'hub'];
     this.arrive = data.arrive ?? 'spawn';
+    this.at = data.at;
   }
 
   create(): void {
+    this.generation++;
     this.player = null;
     this.leaving = false;
     this.fxLayers = [];
@@ -74,6 +120,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.addAmbience(width, height);
     this.spawnNpcs();
+    this.spawnSymbols();
     this.dialog = new DialogBox(this);
     this.bubble = this.add.graphics().setDepth(4000);
     this.bindKeys();
@@ -86,6 +133,7 @@ export class WorldScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.hud.update(time);
     for (const layer of this.fxLayers) layer.update(delta);
+    this.updateSymbols(time, delta);
     if (!this.player || !this.keys) return;
     if (this.handleTalk()) {
       this.player.setVelocity(0, 0);
@@ -248,19 +296,112 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private showPlaceName(): void {
+    this.showNotice(this.def.title);
+  }
+
+  /** 화면 위쪽에 잠깐 떴다 사라지는 한 줄 */
+  private showNotice(text: string): void {
     const panel = new Panel(this, 'plain place-name');
-    panel.add('p', { textContent: this.def.title });
+    panel.add('p', { textContent: text });
     this.time.delayedCall(2200, () => panel.root.classList.add('fade'));
+  }
+
+  /** 들판이면 심볼 자리마다 몬스터 심볼을 세운다 (30초 안에 닿았던 것은 숨긴 채로) */
+  private spawnSymbols(): void {
+    this.symbols = [];
+    const encounter = this.def.encounter;
+    if (!encounter) return;
+    const texture = symbolTexture(this, encounter.element);
+    const homes = this.map.markers[encounter.marker] ?? [];
+    this.symbols = homes.map((home, i) => {
+      const state = createSymbol(home, WANDER, Math.random);
+      const sprite = this.add
+        .image(state.x, state.y, texture)
+        .setOrigin(0.5, (SYMBOL_SIZE - 2) / SYMBOL_SIZE)
+        .setVisible(false);
+      return { key: `${this.def.id}:${i}`, state, sprite, phase: i * 137 };
+    });
+  }
+
+  private readonly blocked = (tx: number, ty: number): boolean =>
+    this.map.solid[ty]?.[tx] !== false;
+
+  /** 심볼을 움직이고, 플레이어와 닿으면 전투를 시작한다 */
+  private updateSymbols(time: number, delta: number): void {
+    const now = Date.now();
+    for (const s of this.symbols) {
+      if (RESPAWN.isHidden(s.key, now)) {
+        s.sprite.setVisible(false);
+        continue;
+      }
+      if (!s.sprite.visible) {
+        // 처음 나타나거나 30초가 지나 다시 나타날 때는 집에서 시작
+        s.state = createSymbol(s.state.home, WANDER, Math.random);
+        s.sprite.setVisible(true);
+      }
+      if (!this.leaving) stepSymbol(s.state, delta, WANDER, this.blocked, Math.random);
+      const bob = Math.floor((time + s.phase) / 320) % 2;
+      s.sprite.setPosition(Math.round(s.state.x), Math.round(s.state.y) - bob).setDepth(s.state.y);
+
+      if (
+        this.player &&
+        !this.leaving &&
+        !this.dialog.isOpen &&
+        time >= this.contactAfter &&
+        touches(this.player, s.state, CONTACT_RADIUS)
+      ) {
+        this.startBattle(s);
+        return;
+      }
+    }
+  }
+
+  /** 서버에 '이 들판에서 닿았다'만 알리고, 서버가 정한 전투를 받아 전투 화면으로 간다 */
+  private startBattle(symbol: FieldSymbol): void {
+    const encounter = this.def.encounter;
+    const player = this.player;
+    if (!encounter || !player) return;
+    this.leaving = true;
+    player.setVelocity(0, 0);
+    // 응답을 기다리는 동안만 감춘다. 30초 숨김은 전투가 실제로 시작됐을 때만 (실패하면 다음 프레임에 다시 보인다)
+    symbol.sprite.setVisible(false);
+    const generation = this.generation;
+    const stale = () => generation !== this.generation || !this.sys.isActive();
+
+    const back: WorldData = { map: this.def.id, at: { x: player.x, y: player.y } };
+    const cam = this.cameras.main;
+    const focus = { x: player.x - cam.scrollX, y: player.y - 12 - cam.scrollY };
+    battles
+      .start(encounter.field)
+      .then((battle) => {
+        // 응답을 기다리는 동안 다른 씬·다른 맵으로 갔으면 무시
+        if (stale()) return;
+        RESPAWN.hide(symbol.key, Date.now());
+        const go = () => this.scene.start('Battle', { battle, back } satisfies BattleData);
+        const transition = this.scene.get('Transition') as TransitionScene;
+        if (!transition.play(focus, go)) go();
+      })
+      .catch((error: unknown) => {
+        if (stale()) return;
+        if (error instanceof ApiError && error.status === 401) {
+          this.scene.start('Title', { notice: '다시 로그인해 주세요' } satisfies TitleData);
+          return;
+        }
+        this.showNotice(error instanceof ApiError ? error.message : '전투를 시작하지 못했습니다');
+        this.leaving = false;
+        this.contactAfter = this.time.now + CONTACT_GRACE_MS;
+      });
   }
 
   private spawnPlayer(student: Student): void {
     const key = playerTexture(this, student.appearance, student.mainElement);
-    const at = markerPoint(this.map, this.arrive);
-    const player = this.physics.add.sprite(
-      at.x * TILE_SIZE + TILE_SIZE / 2,
-      at.y * TILE_SIZE + TILE_SIZE - 2,
-      key,
-    );
+    const tile = markerPoint(this.map, this.arrive);
+    const at = this.at ?? {
+      x: tile.x * TILE_SIZE + TILE_SIZE / 2,
+      y: tile.y * TILE_SIZE + TILE_SIZE - 2,
+    };
+    const player = this.physics.add.sprite(at.x, at.y, key);
+    this.contactAfter = this.time.now + CONTACT_GRACE_MS;
     player.setDisplayOrigin(player.width / 2, PLAYER_HEIGHT - 2);
     // 몸통이 아니라 발밑만 부딪히게 (벽 앞까지 자연스럽게 다가갈 수 있다)
     player.body?.setSize(10, 6);
