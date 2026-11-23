@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, integerZoom } from './config';
 import { AvatarScene } from './scenes/AvatarScene';
 import { BattleScene } from './scenes/BattleScene';
+import { LessonScene } from './scenes/LessonScene';
 import { BootScene } from './scenes/BootScene';
 import { TransitionScene } from './scenes/TransitionScene';
 import { WorldScene } from './scenes/WorldScene';
@@ -33,6 +34,7 @@ const game = new Phaser.Game({
     WorldScene,
     PracticeScene,
     BattleScene,
+    LessonScene,
     TransitionScene,
   ],
 });

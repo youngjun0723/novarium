@@ -7,6 +7,9 @@ import type {
   BattleResponse,
   Element,
   Field,
+  LessonResult,
+  LessonStart,
+  SpellInfo,
   Student,
   TokenResponse,
 } from './types';
@@ -21,6 +24,10 @@ export type {
   BattleUnit,
   Element,
   Field,
+  Grade,
+  LessonResult,
+  LessonStart,
+  SpellInfo,
   Student,
 } from './types';
 
@@ -83,5 +90,22 @@ export const battles = {
   /** 명령 하나. body.turn은 서버가 준 턴 번호 (다르면 409 — 같은 명령은 한 번만 반영) */
   command(battleId: number, body: BattleCommandBody): Promise<BattleResponse> {
     return http.post<BattleResponse>(`/api/v1/battles/${battleId}/commands`, body);
+  },
+};
+
+export const magic = {
+  /** 마법 목록 + 배울 조건 + 진행도 */
+  spells(): Promise<SpellInfo[]> {
+    return http.get<SpellInfo[]>('/api/v1/magic/spells');
+  },
+
+  /** 수업 시작 (학점·기력 차감). 진행 중 수업이 있으면 409 LESSON_IN_PROGRESS, details에 그 수업 */
+  startLesson(spellCode: string): Promise<LessonStart> {
+    return http.post<LessonStart>('/api/v1/lessons', { spellCode });
+  },
+
+  /** 결과 제출: 정확도(0~1)만 보낸다. 시간은 서버가 잰다 */
+  submitLesson(lessonId: number, accuracy: number): Promise<LessonResult> {
+    return http.post<LessonResult>(`/api/v1/lessons/${lessonId}/result`, { accuracy });
   },
 };

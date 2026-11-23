@@ -8,6 +8,7 @@ export class DialogBox {
   private readonly text: HTMLParagraphElement;
   private lines: readonly string[] = [];
   private index = 0;
+  private onClose: (() => void) | undefined;
 
   constructor(scene: Phaser.Scene) {
     this.panel = new Panel(scene, 'dialog');
@@ -21,8 +22,10 @@ export class DialogBox {
     return !this.panel.root.hidden;
   }
 
-  open(speaker: string, lines: readonly string[]): void {
+  /** @param onClose 마지막 줄을 넘겨 닫힐 때 (예: 수호관의 강의실 안내) */
+  open(speaker: string, lines: readonly string[], onClose?: () => void): void {
     if (lines.length === 0) return;
+    this.onClose = onClose;
     this.lines = lines;
     this.index = 0;
     this.name.textContent = speaker;
@@ -35,6 +38,9 @@ export class DialogBox {
     this.index++;
     if (this.index >= this.lines.length) {
       this.panel.root.hidden = true;
+      const done = this.onClose;
+      this.onClose = undefined;
+      done?.();
       return;
     }
     this.text.textContent = this.lines[this.index];

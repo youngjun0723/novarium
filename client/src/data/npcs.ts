@@ -14,6 +14,8 @@ export interface NpcDef {
   appearance: Appearance;
   element: Element;
   lines: readonly string[];
+  /** 수호관이면 대화 끝에 이 원소의 강의실로 갈지 묻는다 (docs/03 §4.2) */
+  classroom?: Element;
 }
 
 export const NPCS: readonly NpcDef[] = [
@@ -38,6 +40,7 @@ export const NPCS: readonly NpcDef[] = [
     title: '잿불 언덕 수호관',
     map: 'ember',
     marker: 'npc-dorkan',
+    classroom: 'FIRE',
     appearance: { skin: 3, hair: 5, outfit: 1 },
     element: 'FIRE',
     lines: [
@@ -53,6 +56,7 @@ export const NPCS: readonly NpcDef[] = [
     title: '서리호수 수호관',
     map: 'frost',
     marker: 'npc-seira',
+    classroom: 'FROST',
     appearance: { skin: 6, hair: 4, outfit: 5 },
     element: 'FROST',
     lines: [

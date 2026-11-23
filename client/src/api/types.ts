@@ -112,3 +112,49 @@ export interface BattleCommandBody {
   itemCode?: string;
   target?: number;
 }
+
+// ---- 마법·수업 (server/.../magic/dto/MagicDtos) ----
+
+export interface SpellInfo {
+  code: string;
+  name: string;
+  element: Element;
+  tier: number;
+  target: 'SINGLE' | 'ALL';
+  power: number;
+  mpCost: number;
+  reqYear: number;
+  reqLevel: number;
+  reqSpellCode?: string;
+  progress: number;
+  required: number;
+  learned: boolean;
+  /** 지금 수업을 시작할 수 있는지 */
+  available: boolean;
+  /** 배울 수 없는 이유 (익혔거나 배울 수 있으면 없음) */
+  unavailableReason?: 'YEAR' | 'LEVEL' | 'PREREQUISITE';
+  creditCost: number;
+  energyCost: number;
+}
+
+export interface LessonStart {
+  id: number;
+  spellCode: string;
+  startedAt: string;
+  /** 이때까지 결과를 내야 한다 (서버 시계) */
+  expiresAt: string;
+  credits: number;
+  energy: number;
+}
+
+export type Grade = 'S' | 'A' | 'B' | 'C';
+
+export interface LessonResult {
+  grade: Grade;
+  /** 실제로 오른 진행도 */
+  gained: number;
+  progress: number;
+  required: number;
+  learned: boolean;
+  newlyLearned: boolean;
+}

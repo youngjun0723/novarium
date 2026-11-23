@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ApiError, battles, type Student } from '../api';
+import { ApiError, battles, type Element, type Student } from '../api';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { MAPS, type MapDef, type MapId } from '../data/maps';
 import { NPCS, type NpcDef } from '../data/npcs';
@@ -25,6 +25,7 @@ import {
 import { parseMap, type ParsedMap } from '../world/tilemap';
 import { TILE_SIZE } from '../world/tiles';
 import type { BattleData } from './BattleScene';
+import type { LessonData } from './LessonScene';
 import type { TitleData } from './TitleScene';
 import type { TransitionScene } from './TransitionScene';
 
@@ -263,10 +264,52 @@ export class WorldScene extends Phaser.Scene {
     if (!target) return false;
     this.drawBubble(target.x, target.y - PLAYER_HEIGHT + 2);
     if (pressed) {
-      this.dialog.open(`${target.def.title} ${target.def.name}`, target.def.lines);
+      const def = target.def;
+      const classroom = def.classroom;
+      this.dialog.open(
+        `${def.title} ${def.name}`,
+        def.lines,
+        classroom ? () => this.offerClassroom(def, classroom) : undefined,
+      );
       return true;
     }
     return false;
+  }
+
+  /** 수호관 대화가 끝나면 강의실로 갈지 묻는다. 고르는 동안은 움직이지 않는다 */
+  private offerClassroom(def: NpcDef, element: Element): void {
+    const player = this.player;
+    if (!player) return;
+    this.leaving = true;
+    player.setVelocity(0, 0);
+    const panel = new Panel(this, 'center');
+    panel.add('p', { textContent: `${def.name}의 강의실에서 수업을 들을까?` });
+    const row = panel.add('div', { className: 'row' });
+    let chosen = false;
+    panel.button(
+      '수업 듣기',
+      () => {
+        // 두 번 눌러도 씬을 한 번만 시작한다
+        if (chosen) return;
+        chosen = true;
+        this.scene.start('Lesson', {
+          element,
+          teacher: def.name,
+          back: { map: this.def.id, at: { x: player.x, y: player.y } },
+        } satisfies LessonData);
+      },
+      'primary',
+      row,
+    );
+    panel.button(
+      '다음에',
+      () => {
+        panel.root.remove();
+        this.leaving = false;
+      },
+      '',
+      row,
+    );
   }
 
   private drawBubble(x: number, y: number): void {
