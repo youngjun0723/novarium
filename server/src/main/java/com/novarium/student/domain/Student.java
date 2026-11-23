@@ -1,5 +1,7 @@
 package com.novarium.student.domain;
 
+import com.novarium.common.exception.BusinessException;
+import com.novarium.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -200,6 +202,21 @@ public class Student {
     StatBlock stats = stats(rule);
     this.hp = Math.clamp(hp, 0, stats.maxHp());
     this.mp = Math.clamp(mp, 0, stats.maxMp());
+  }
+
+  /** 기력을 쓴다 (수업·훈련 등). 지금까지의 회복분을 먼저 반영하고, 모자라면 아무것도 바꾸지 않고 거부한다 */
+  public void spendEnergy(int amount, Instant now, EnergyRule rule) {
+    if (amount < 0) throw new IllegalArgumentException("음수는 쓸 수 없습니다");
+    if (energyAt(now, rule) < amount) throw new BusinessException(ErrorCode.NOT_ENOUGH_ENERGY);
+    regenerateEnergy(now, rule);
+    this.energy -= amount;
+  }
+
+  /** 학점을 쓴다 (마법 수업). 모자라면 거부 */
+  public void spendCredits(int amount) {
+    if (amount < 0) throw new IllegalArgumentException("음수는 쓸 수 없습니다");
+    if (credits < amount) throw new BusinessException(ErrorCode.NOT_ENOUGH_CREDITS);
+    this.credits -= amount;
   }
 
   /** 별가루를 얻는다. 상한(DB CHECK와 같은 값)에서 자른다 */

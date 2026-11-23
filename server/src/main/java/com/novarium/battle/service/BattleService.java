@@ -10,7 +10,6 @@ import com.novarium.battle.domain.Encounter;
 import com.novarium.battle.domain.EncounterTable;
 import com.novarium.battle.domain.Field;
 import com.novarium.battle.domain.Monster;
-import com.novarium.battle.domain.Spell;
 import com.novarium.battle.domain.SpellDefinition;
 import com.novarium.battle.dto.BattleCommandRequest;
 import com.novarium.battle.dto.BattleResponse;
@@ -24,6 +23,7 @@ import com.novarium.common.exception.ErrorCode;
 import com.novarium.common.random.RandomProvider;
 import com.novarium.common.random.SeededRandom;
 import com.novarium.inventory.service.InventoryService;
+import com.novarium.magic.service.SpellBook;
 import com.novarium.student.config.GrowthBalance;
 import com.novarium.student.config.StudentBalance;
 import com.novarium.student.domain.GrowthRule;
@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +53,7 @@ public class BattleService {
   private final MonsterRepository monsterRepository;
   private final SpellDefinitionRepository spellRepository;
   private final InventoryService inventoryService;
+  private final SpellBook spellBook;
   private final BattleEngine engine;
   private final BattleStateCodec codec;
   private final RandomProvider random;
@@ -68,6 +68,7 @@ public class BattleService {
       MonsterRepository monsterRepository,
       SpellDefinitionRepository spellRepository,
       InventoryService inventoryService,
+      SpellBook spellBook,
       BattleEngine engine,
       BattleStateCodec codec,
       RandomProvider random,
@@ -80,6 +81,7 @@ public class BattleService {
     this.monsterRepository = monsterRepository;
     this.spellRepository = spellRepository;
     this.inventoryService = inventoryService;
+    this.spellBook = spellBook;
     this.engine = engine;
     this.codec = codec;
     this.random = random;
@@ -209,18 +211,8 @@ public class BattleService {
         // HP 0이면 1로(쓰러진 채 나설 수 없음), 밸런스 조정으로 최대치가 줄었으면 최대치로
         Math.clamp(s.getHp(), 1, stats.maxHp()),
         Math.min(s.getMp(), stats.maxMp()),
-        knownSpells(s));
-  }
-
-  /**
-   * 학생이 아는 마법. M5-1(수업·spell_progress) 전까지는 '입학 때 주 원소 1단계 마법을 안다' (사용자 결정 2026-11-23, docs/03
-   * §4.2).
-   */
-  private List<Spell> knownSpells(Student s) {
-    return spellRepository.findAll(Sort.by("code")).stream()
-        .filter(sp -> sp.getElement() == s.getMainElement() && sp.getTier() == 1)
-        .map(SpellDefinition::toSpell)
-        .toList();
+        // 수업으로 익힌 마법 + 입학 때 아는 주 원소 1단계 (M5-1)
+        spellBook.battleSpells(s));
   }
 
   private List<BattleUnit> encounter(Field field, RandomProvider rnd) {

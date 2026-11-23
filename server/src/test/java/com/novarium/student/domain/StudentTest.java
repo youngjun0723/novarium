@@ -102,4 +102,54 @@ class StudentTest {
       assertThat(s.getEnergyUpdatedAt()).isEqualTo(later);
     }
   }
+
+  @Nested
+  class 기력과_학점_쓰기 {
+
+    @Test
+    void 회복분을_먼저_반영하고_뺀다() {
+      Student s = studentWithEnergy(40); // 12분 뒤면 42
+
+      s.spendEnergy(15, T0.plus(Duration.ofMinutes(12)), RULE);
+
+      assertThat(s.getEnergy()).isEqualTo(27);
+      // 남은 2분은 이월돼 15분에 다시 +1
+      assertThat(s.energyAt(T0.plus(Duration.ofMinutes(15)), RULE)).isEqualTo(28);
+    }
+
+    @Test
+    void 가득_찬_상태에서_쓰면_그때부터_회복이_시작된다() {
+      Student s = studentWithEnergy(100);
+      Instant later = T0.plus(Duration.ofHours(3));
+
+      s.spendEnergy(15, later, RULE);
+
+      assertThat(s.getEnergy()).isEqualTo(85);
+      assertThat(s.energyAt(later.plus(Duration.ofMinutes(5)), RULE)).isEqualTo(86);
+    }
+
+    @Test
+    void 기력이_모자라면_거부하고_그대로() {
+      Student s = studentWithEnergy(10);
+
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> s.spendEnergy(15, T0, RULE))
+          .isInstanceOf(com.novarium.common.exception.BusinessException.class)
+          .extracting("errorCode")
+          .isEqualTo(com.novarium.common.exception.ErrorCode.NOT_ENOUGH_ENERGY);
+      assertThat(s.getEnergy()).isEqualTo(10);
+    }
+
+    @Test
+    void 학점이_모자라면_거부() {
+      Student s = studentWithEnergy(100); // 학점 3
+
+      s.spendCredits(2);
+      assertThat(s.getCredits()).isEqualTo(1);
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> s.spendCredits(2))
+          .isInstanceOf(com.novarium.common.exception.BusinessException.class)
+          .extracting("errorCode")
+          .isEqualTo(com.novarium.common.exception.ErrorCode.NOT_ENOUGH_CREDITS);
+      assertThat(s.getCredits()).isEqualTo(1);
+    }
+  }
 }

@@ -55,6 +55,12 @@ public class SpellDefinition {
   @Column(name = "req_spell_code")
   private String reqSpellCode;
 
+  /** 배울 조건 (M5-1 수업) */
+  public com.novarium.magic.domain.SpellEligibility.Requirement requirement() {
+    return new com.novarium.magic.domain.SpellEligibility.Requirement(
+        code, reqYear, reqLevel, reqSpellCode);
+  }
+
   /** 학생이 쓰는 마법 */
   public Spell toSpell() {
     return new Spell(code, element, target, power, mpCost, 0);

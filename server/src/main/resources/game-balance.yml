@@ -35,3 +35,18 @@ balance:
     flee-max-pct: 90
     main-element-power-pct: 120  # 학생 주 원소 마법 +20%
     monster-spell-chance-pct: 33
+  # 강의실 수업 (docs/03-시스템설계.md §4.2). 시간은 서버가 잰 시작~제출 간격
+  lesson:
+    energy-cost: 15
+    credit-cost: [1, 2, 3]          # 마법 단계 1/2/3
+    required-progress: [4, 8, 12]   # 단계별 습득에 필요한 진행도
+    s-accuracy: 0.9
+    s-max-time: 10s                 # S는 정확도 0.9 이상 + 10초 이하
+    a-accuracy: 0.75
+    b-accuracy: 0.5
+    s-gain: 3
+    a-gain: 2
+    b-gain: 1
+    main-element-bonus: 1           # 주 원소 마법 (C 제외)
+    min-time: 3s                    # 이보다 빠르면 거부
+    max-time: 60s                   # 이보다 늦으면 만료

@@ -22,6 +22,18 @@ public enum ErrorCode {
   // 학생
   STUDENT_NOT_FOUND(HttpStatus.NOT_FOUND, "아직 학생을 만들지 않았습니다"),
   STUDENT_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 학생이 있습니다 (계정당 한 명)"),
+  NOT_ENOUGH_ENERGY(HttpStatus.BAD_REQUEST, "기력이 부족합니다"),
+  NOT_ENOUGH_CREDITS(HttpStatus.BAD_REQUEST, "학점이 부족합니다"),
+
+  // 마법·수업
+  SPELL_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 마법입니다"),
+  SPELL_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "아직 배울 수 없는 마법입니다"),
+  SPELL_ALREADY_LEARNED(HttpStatus.CONFLICT, "이미 익힌 마법입니다"),
+  LESSON_IN_PROGRESS(HttpStatus.CONFLICT, "진행 중인 수업이 있습니다"),
+  LESSON_NOT_FOUND(HttpStatus.NOT_FOUND, "수업을 찾을 수 없습니다"),
+  LESSON_TOO_FAST(HttpStatus.BAD_REQUEST, "너무 빨리 끝냈습니다. 룬을 끝까지 따라 그려 주세요"),
+  LESSON_EXPIRED(HttpStatus.BAD_REQUEST, "수업 시간이 지났습니다. 다시 시작해 주세요"),
+  LESSON_ALREADY_SUBMITTED(HttpStatus.CONFLICT, "이미 결과를 낸 수업입니다"),
 
   // 전투
   BATTLE_NOT_FOUND(HttpStatus.NOT_FOUND, "진행 중인 전투가 없습니다"),
