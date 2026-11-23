@@ -51,7 +51,7 @@
 - 엔티티를 API 응답으로 직접 반환하지 않는다 → DTO(record)
 - 보상·확률·수치 계산은 **서버에서만**. 클라이언트가 보낸 결과값을 믿지 않는다
 - 시간은 `Clock`, 랜덤은 `RandomProvider`를 주입 (테스트에서 고정). 단, 토큰 같은 보안용 난수는 `SecureRandom`을 쓴다 (예측 가능하면 안 되므로)
-- 수치는 `game-balance.yml`로 분리, `docs/03-시스템설계.md`와 맞춘다
+- 수치는 `game-balance.yml`로 분리, `docs/03-시스템설계.md`와 맞춘다. 단, 행이 여러 개인 기준 데이터 표(몬스터·마법·조우표·드랍표)는 Flyway 시드로 두고 시드 테스트가 문서 표와 대조한다
 - 예외는 `BusinessException(ErrorCode)` + `@RestControllerAdvice`로 통일된 에러 응답
 - 리소스 접근 시 소유자 확인 필수
 - 스키마 변경은 Flyway 마이그레이션 파일로만

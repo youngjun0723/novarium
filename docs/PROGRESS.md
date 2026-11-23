@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M4 턴제 전투
-- **다음 작업**: M4-3 몬스터·조우 데이터
+- **다음 작업**: M4-4 전투 세션 API
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -84,9 +84,14 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | 전투 난수는 SeededRandom(SplitMix64, 상태 long 하나) | java.util.Random은 상태를 꺼낼 수 없음. 명령마다 상태 저장 → 복원해도 같은 결과(테스트로 확인) |
 | 2026-11-23 | 배율·난수·도망 확률은 정수 퍼센트·통분 계산 | double 오차로 내림 결과가 1 달라지는 일 방지 (코드 리뷰 반영) |
 | 2026-11-23 | 거절된 명령은 검사를 모두 통과하기 전엔 상태·난수를 건드리지 않음 | 400 응답 후에도 전투가 그대로 이어지고 재현성 유지 |
+| 2026-11-23 | 마법은 DB spell 테이블(시드), 몬스터는 spell_code 1개(마력형만, 소모 MP 0), 조우표는 약한 쪽 위주 50/35/15 (사용자 결정) | 배울 조건·FK를 DB로, 몬스터 AI 33% 규칙을 실제로 사용, Lv1 초반 부담 낮게 |
+| 2026-11-23 | 몬스터·마법·조우·드랍 표는 yml이 아니라 Flyway 시드 + 문서 대조 테스트 (CLAUDE.md 예외 명시) | 행이 여러 개인 관계형 데이터라 FK·CHECK로 무결성 보장 |
+| 2026-11-23 | 조우표는 복합 FK (monster_code, field, exam=FALSE) → monster | 다른 들판·시험 몬스터가 조우표에 들어가는 것을 DB가 막음 (코드 리뷰 반영) |
+| 2026-11-23 | 기준 데이터 엔티티는 @Immutable, 조우표는 ORDER BY로 순서 고정 | 실수로 바꿔도 DB에 안 써짐 / 같은 시드 → 같은 조우 |
 
 ## 작업 로그
 
+- 2026-11-23 — [M4-3] 몬스터·조우 데이터: Flyway V4(spell 6·monster 8·encounter 6·monster_drop 4, CHECK·FK·복합 FK), 엔티티 SpellDefinition·Monster(드랍 @ElementCollection)·Encounter(@IdClass) + 리포지토리, Field enum, EncounterTable(가중치 구간 → 마릿수), Monster.toBattleUnit·SpellDefinition.toSpell. 테스트 31건 추가(총 169): 시드가 docs/03 표와 일치, 가중치 경계, 조우 → 전투 유닛, DB 제약. 리뷰 반영: 조우표 복합 FK(다른 들판·시험 몬스터 차단), 기준 데이터 @Immutable·드랍 읽기 전용, 제약 테스트 @Transactional 롤백, 시드 예외 CLAUDE.md 명시. docs/03 조우표·몬스터 마법, docs/04 ERD 갱신. 다음: M4-4
 - 2026-11-23 — [M4-2] 전투 엔진(순수 도메인): RandomProvider·SeededRandom(SplitMix64), BattleRule(docs/03 수치·상성표·도망 확률), BattleUnit/BattleState(편성 검증, id=편성 순서), BattleAction 5종·BattleEvent(sealed), BattleEngine(CTB 게이지 한 번에 계산, 게이지→spd→아군→편성 순, 피해 공식·주 원소 +20%·대기 -50%·최소 1, 펫 스킬 쿨타임, 몬스터 AI 33% 마법, 승패·보상·드랍), 전투 ErrorCode 7종. 테스트 69건 추가(총 138): 행동 순서, 상성, 대기, 도망 경계, 같은 시드 = 같은 결과, 명령마다 난수 상태 저장·복원 = 같은 결과. 규칙을 일부러 틀려 테스트 4건 실패 확인. 리뷰 반영: 도망 확률 정수 계산, 편성 실패 시 id 남지 않게. 남은 것: 전투 수치 yml 바인딩·state_json 스냅샷은 M4-4. 다음: M4-3
 - 2026-11-20 — [M4-1] 학생 성장 도메인: StatBlock·GrowthRule(경험치 곡선 floor(20×L^1.5), 레벨·주 원소 능력치), Student.gainExp(다중 레벨업·이월·레벨업 회복·학년 상한)·promote·changeHpMp, Flyway V3(level·exp·school_year·credits·hp·mp + CHECK), game-balance.yml balance.growth, /students/me에 성장 정보, HUD에 Lv·HP. 리뷰 반영: 저장 경험치 상한(오버플로 방지), 성장 설정 시작 시 검증(DB 상한 연동)·규칙 1회 생성, Student.create가 항상 성장 값까지 채움, 상한에서 expToNext=null. 서버 테스트 69건 통과. 다음: M4-2
 - 2026-11-20 — [M3-3] NPC 대화: 학교장 엘로윈 마르(본관)·도르칸(잿불 언덕)·세이라(서리호수) 배치(맵 마커, 지나갈 수 없는 칸), 근처 말풍선, Space·Enter·E로 대화창(HTML 오버레이) 넘기기, 대화 중 이동 잠금. Vitest 13건 추가(총 69). 실행: 학교장 4줄 대화 후 닫힘, 잿불 언덕 도르칸 대화 확인. M3 완료. 다음: M4-1
