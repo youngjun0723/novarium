@@ -101,7 +101,7 @@ public class BattleService {
     if (ongoing.isPresent()) {
       Battle b = ongoing.get();
       return new StartResult(
-          BattleResponse.of(b.getId(), codec.read(b.getStateJson()), List.of(), null), false);
+          BattleResponse.of(b, codec.read(b.getStateJson()), List.of(), null), false);
     }
 
     long seed = newSeed();
@@ -123,7 +123,7 @@ public class BattleService {
       throw e;
     }
     Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, state);
-    return new StartResult(BattleResponse.of(battle.getId(), state, events, levels), true);
+    return new StartResult(BattleResponse.of(battle, state, events, levels), true);
   }
 
   @Transactional(readOnly = true)
@@ -133,7 +133,7 @@ public class BattleService {
         battleRepository
             .findByOngoingStudentId(student.getId())
             .orElseThrow(() -> new BusinessException(ErrorCode.BATTLE_NOT_FOUND));
-    return BattleResponse.of(battle.getId(), codec.read(battle.getStateJson()), List.of(), null);
+    return BattleResponse.of(battle, codec.read(battle.getStateJson()), List.of(), null);
   }
 
   /**
@@ -166,7 +166,7 @@ public class BattleService {
     // 409 CONCURRENT_UPDATE가 된다 (늦게 걸리면 인벤토리 PK 중복으로 500)
     battleRepository.saveAndFlush(battle);
     Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, state);
-    return BattleResponse.of(battle.getId(), state, events, levels);
+    return BattleResponse.of(battle, state, events, levels);
   }
 
   /** 끝난 전투를 학생에게 반영한다 (docs/03 §2.5). @return 오른 레벨 수 */

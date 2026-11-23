@@ -89,6 +89,10 @@ export interface BattleEvent {
 
 export interface BattleResponse {
   id: number;
+  /** 이 전투의 들판 (진급 시험이면 없음) */
+  field: Field | null;
+  /** 도망 가능 여부 (진급 시험·보스전은 false) */
+  fleeable: boolean;
   status: BattleStatus;
   turn: number;
   /** 명령을 기다리는 아군 유닛. 끝났으면 없음 */
@@ -97,4 +101,14 @@ export interface BattleResponse {
   events: BattleEvent[];
   rewards?: { exp: number; stardust: number; items: string[] };
   levelsGained?: number;
+}
+
+export interface BattleCommandBody {
+  turn: number;
+  /** 지금 차례인 아군 유닛 id */
+  actor: number | undefined;
+  action: 'ATTACK' | 'SPELL' | 'ITEM' | 'WAIT' | 'FLEE';
+  spellCode?: string;
+  itemCode?: string;
+  target?: number;
 }

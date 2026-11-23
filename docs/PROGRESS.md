@@ -4,8 +4,8 @@
 
 ## 현재 상태
 
-- **현재 마일스톤**: M4 턴제 전투
-- **다음 작업**: M4-6 전투 화면
+- **현재 마일스톤**: M5 마법 수업 · 미션 · 진급
+- **다음 작업**: M5-1 강의실 수업 API
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -95,11 +95,16 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | 상태 JSON은 BattleSnapshot 레코드로만 직렬화, 도메인엔 Jackson 어노테이션 없음 | 저장 형식과 도메인을 분리, 저장→복원→이어하기 = 끊김 없는 결과(테스트) |
 | 2026-11-23 | 들판 심볼은 순수 로직(world/symbols.ts) + 맵 마커, 닿은 심볼은 전투 시작 성공 시 30초 숨김(결과 무관, 승패별은 M4-6) | Phaser 없이 Vitest, 실패한 요청으로 심볼이 사라지지 않게 (리뷰 반영) |
 | 2026-11-23 | WorldScene은 create()마다 세대 번호를 올려 늦게 온 전투 시작 응답을 버린다 | Phaser가 맵이 바뀌어도 같은 씬 객체를 재사용해 isActive()만으로는 못 거름 (리뷰 반영) |
+| 2026-11-23 | 전투 화면은 응답의 최종 상태에서 이벤트를 되돌려(rewind) 명령 전 화면을 만든 뒤 다시 적용하며 연출 | 이전 응답을 들고 있지 않아도(새로고침·이어하기) 처음부터 연출, 끝나면 서버 값으로 맞춤. 순수 함수라 Vitest |
+| 2026-11-23 | 전투 응답에 field·fleeable 추가 | 다른 들판에서 이어진 전투의 배경·패배 시 마을, 진급 시험의 도망 버튼 (리뷰 반영) |
+| 2026-11-23 | 전투에서는 pixelfx act 프리셋 대신 대상 위치 이펙트 (FIRE_2·FROST_3) | act는 캐릭터를 직접 그려 전투 화면의 스프라이트와 겹침 |
+| 2026-11-23 | 몬스터 그림은 원소별 심볼 2배 (종별 그림은 후속) | MVP, 이름은 화면 아래 글자로 구분 |
 | 2026-11-23 | 개발 서버에서만 window.game 노출 | 브라우저 자동 확인용, 배포 빌드엔 없음 |
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
 
+- 2026-11-23 — [M4-6] 전투 화면: battle/view.ts(이벤트 rewind·apply, 행동 메뉴, 명령 본문, 끝난 뒤 목적지) + fx/battle.ts(마법 6종·피격·쓰러짐·승리·레벨업·도망 이펙트), BattleScene 정식판(학생·몬스터·HP/게이지 바·피해 숫자·차례 표시, HTML 행동 메뉴·대상 선택, 409 시 상태 재동기화, 결과 패널), battles.command, 서버 BattleResponse에 field·fleeable. Vitest 42건 추가(총 130), 서버 187건. 실서버 확인: 얼음안개 물가에서 고드름 박쥐에 이김(경험치 +9·별가루 +5 저장, 들판 복귀), 눈뭉치 토끼 3마리에 짐(HP 1 저장), 재바람 들판에서 불씨 튕기기 후 도망(54%) 성공, 콘솔 오류 없음. 시연 GIF docs/media/m4-battle.gif(640×360, HTML 패널 합성). 리뷰 반영: 결과 응답 유실 시 안내 후 HP로 패배 여부 판단해 이동, 도망 후 캐릭터·바 숨김, 도망 불가 전투에서 도망 버튼 숨김, 이어진 전투는 서버 들판 기준, 연출 중 게이지 숨김, 늦은 응답 세대 번호로 무시, 결과 화면에서 하단 패널 숨김. /security-scan(마일스톤 끝): B(78), 시크릿 100, 지적은 모두 에이전트 설정 프롬프트 방어 항목(이전과 동일, 조치 안 함). 남은 것: 레벨업 연출은 코드만(실전투로 Lv2 도달은 미확인), 펫 그림은 M6. **M4 완료.** 다음: M5-1
 - 2026-11-23 — [M4-5] 들판 맵 & 심볼 조우: 재바람 들판·얼음안개 물가(28×12, 심볼 자리 8곳씩), 마을 동쪽 표지판 길 ↔ 들판 서쪽, 표지판 타일 4종, 심볼 배회(집 반경 2칸, 막힌 칸 회피)·닿음 판정·30초 재등장(world/symbols.ts) + 원소색 심볼 그림, 닿으면 battles.start(들판) → iris → 임시 BattleScene(서버가 정한 적 이름, 들판으로) → 닿은 자리 복귀(1.5초 무시). Vitest 19건 추가(총 88). 실서버 확인: 서리호수→얼음안개 물가 걸어서 이동, 접촉 → 전투 id 1(눈뭉치 토끼), 복귀 위치·숨김, 다음 접촉은 진행 중 전투 이어짐(200), 재바람 들판 61fps, 콘솔 오류 없음. 리뷰 반영: 늦은 응답 세대 번호로 무시, 실패 시 심볼 숨기지 않음, tileset 주석 위치. 남은 한계: M4-6 전까지 전투를 끝낼 수 없어 이후 접촉은 같은 전투(서버는 들판 무관하게 진행 중 전투를 반환). 다음: M4-6
 - 2026-11-23 — [M4-4] 전투 세션 API: POST /battles(조우 서버 결정, 진행 중이면 그것 200), GET /battles/current, POST /battles/{id}/commands. Flyway V5(battle: state_json·rng_state·turn·version·ongoing_student_id UNIQUE + CHECK, inventory 최소판), BattleSnapshot 저장/복원(BattleStateCodec, Jackson 3), balance.battle yml 바인딩(BattleBalance → BattleEngine 빈), ThreadLocalRandomProvider(시드), 보상 반영(HP·MP·별가루·드랍·경험치/레벨업, 패배 HP 1) 한 트랜잭션, InventoryService(MANDATORY 전파). 테스트 18건 추가(총 187): 남의 전투 404, 차례 아님 400, turn 불일치 409(중복 1회만), 끝난 전투 409, 이어하기, 끝까지 싸워 결과 반영(5회 반복 안정), 보상 실패 시 전부 롤백(@MockitoBean), JSON 저장·복원 = 같은 결과. 리뷰 반영: 전투 행 먼저 flush(동시 명령 500→409), 숫자 아닌 id 400, 저장 HP/MP 상한 보정, 동시 시작 409 문서화. 다음: M4-5
 - 2026-11-23 — [M4-3] 몬스터·조우 데이터: Flyway V4(spell 6·monster 8·encounter 6·monster_drop 4, CHECK·FK·복합 FK), 엔티티 SpellDefinition·Monster(드랍 @ElementCollection)·Encounter(@IdClass) + 리포지토리, Field enum, EncounterTable(가중치 구간 → 마릿수), Monster.toBattleUnit·SpellDefinition.toSpell. 테스트 31건 추가(총 169): 시드가 docs/03 표와 일치, 가중치 경계, 조우 → 전투 유닛, DB 제약. 리뷰 반영: 조우표 복합 FK(다른 들판·시험 몬스터 차단), 기준 데이터 @Immutable·드랍 읽기 전용, 제약 테스트 @Transactional 롤백, 시드 예외 CLAUDE.md 명시. docs/03 조우표·몬스터 마법, docs/04 ERD 갱신. 다음: M4-4

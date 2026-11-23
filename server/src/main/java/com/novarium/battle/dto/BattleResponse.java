@@ -1,9 +1,11 @@
 package com.novarium.battle.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.novarium.battle.domain.Battle;
 import com.novarium.battle.domain.BattleEvent;
 import com.novarium.battle.domain.BattleState;
 import com.novarium.battle.domain.BattleUnit;
+import com.novarium.battle.domain.Field;
 import com.novarium.battle.domain.Spell;
 import com.novarium.student.domain.Element;
 import java.util.List;
@@ -11,6 +13,8 @@ import java.util.List;
 /**
  * 전투 화면에 필요한 상태 + 이번 요청에서 일어난 일(events, 순서대로 연출). 상태의 기준은 서버이고 클라이언트는 돌려받은 값만 그린다.
  *
+ * @param field 이 전투의 들판 (배경·패배 시 돌아갈 마을). 진급 시험이면 null
+ * @param fleeable 도망 가능 여부 (진급 시험·보스전은 false)
  * @param actorId 명령을 기다리는 아군 유닛 id. 끝났으면 null
  * @param rewards 승리했을 때만
  * @param levelsGained 승리로 오른 레벨 수 (끝났을 때만)
@@ -18,6 +22,8 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record BattleResponse(
     Long id,
+    Field field,
+    boolean fleeable,
     BattleState.Status status,
     int turn,
     Integer actorId,
@@ -27,9 +33,11 @@ public record BattleResponse(
     Integer levelsGained) {
 
   public static BattleResponse of(
-      Long id, BattleState state, List<BattleEvent> events, Integer levelsGained) {
+      Battle battle, BattleState state, List<BattleEvent> events, Integer levelsGained) {
     return new BattleResponse(
-        id,
+        battle.getId(),
+        battle.getField(),
+        state.fleeable(),
         state.status(),
         state.turn(),
         state.actorId(),

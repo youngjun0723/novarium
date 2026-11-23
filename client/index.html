@@ -57,6 +57,33 @@
         max-height: 88%;
         overflow-y: auto;
       }
+      /* 전투 화면 아래쪽: 상태 한 줄 + 행동 메뉴 + 진행 문구 */
+      #ui .panel.battle {
+        left: 2%;
+        right: 2%;
+        bottom: 3%;
+        padding: calc(var(--px) * 2px) calc(var(--px) * 3px);
+        gap: calc(var(--px) * 2px);
+        font-size: 0.85em;
+      }
+      #ui .panel.battle p {
+        margin: 0;
+      }
+      #ui .panel.battle .units {
+        display: flex;
+        justify-content: space-between;
+        gap: calc(var(--px) * 4px);
+      }
+      #ui .panel.battle .menu {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--px) * 2px);
+        min-height: 1.6em;
+      }
+      #ui .panel.battle .menu button {
+        flex: 0 0 auto;
+        padding: 0 calc(var(--px) * 3px);
+      }
       #ui .panel.bottom {
         left: 50%;
         bottom: 6%;

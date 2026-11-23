@@ -1,13 +1,23 @@
 // 앱에서 쓰는 API 함수. 씬은 여기서만 서버를 부른다 (CLAUDE.md: 서버 호출은 src/api를 통해서만).
 import { createHttp } from './http';
 import { createTokenStore } from './tokens';
-import type { Appearance, BattleResponse, Element, Field, Student, TokenResponse } from './types';
+import type {
+  Appearance,
+  BattleCommandBody,
+  BattleResponse,
+  Element,
+  Field,
+  Student,
+  TokenResponse,
+} from './types';
 
 export { ApiError } from './http';
 export type {
   Appearance,
+  BattleCommandBody,
   BattleEvent,
   BattleResponse,
+  BattleStatus,
   BattleUnit,
   Element,
   Field,
@@ -68,5 +78,10 @@ export const battles = {
 
   current(): Promise<BattleResponse> {
     return http.get<BattleResponse>('/api/v1/battles/current');
+  },
+
+  /** 명령 하나. body.turn은 서버가 준 턴 번호 (다르면 409 — 같은 명령은 한 번만 반영) */
+  command(battleId: number, body: BattleCommandBody): Promise<BattleResponse> {
+    return http.post<BattleResponse>(`/api/v1/battles/${battleId}/commands`, body);
   },
 };

@@ -73,6 +73,8 @@ export class WorldScene extends Phaser.Scene {
   private symbols: FieldSymbol[] = [];
   /** 이 시각(scene time) 전에는 심볼과 닿아도 무시 */
   private contactAfter = 0;
+  /** 전투 화면에 넘길 학생 정보 (외형) */
+  private student: Student | null = null;
   /**
    * create()마다 1씩 오른다. Phaser는 맵이 바뀌어도 같은 WorldScene 객체를 다시 쓰므로,
    * 전투 시작 응답이 늦게 와도 그사이 다른 맵으로 갔으면 번호가 달라 무시할 수 있다
@@ -360,7 +362,8 @@ export class WorldScene extends Phaser.Scene {
   private startBattle(symbol: FieldSymbol): void {
     const encounter = this.def.encounter;
     const player = this.player;
-    if (!encounter || !player) return;
+    const student = this.student;
+    if (!encounter || !player || !student) return;
     this.leaving = true;
     player.setVelocity(0, 0);
     // 응답을 기다리는 동안만 감춘다. 30초 숨김은 전투가 실제로 시작됐을 때만 (실패하면 다음 프레임에 다시 보인다)
@@ -377,7 +380,7 @@ export class WorldScene extends Phaser.Scene {
         // 응답을 기다리는 동안 다른 씬·다른 맵으로 갔으면 무시
         if (stale()) return;
         RESPAWN.hide(symbol.key, Date.now());
-        const go = () => this.scene.start('Battle', { battle, back } satisfies BattleData);
+        const go = () => this.scene.start('Battle', { battle, back, student } satisfies BattleData);
         const transition = this.scene.get('Transition') as TransitionScene;
         if (!transition.play(focus, go)) go();
       })
@@ -394,6 +397,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private spawnPlayer(student: Student): void {
+    this.student = student;
     const key = playerTexture(this, student.appearance, student.mainElement);
     const tile = markerPoint(this.map, this.arrive);
     const at = this.at ?? {
