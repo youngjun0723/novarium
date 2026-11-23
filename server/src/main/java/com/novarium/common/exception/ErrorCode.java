@@ -20,7 +20,16 @@ public enum ErrorCode {
 
   // 학생
   STUDENT_NOT_FOUND(HttpStatus.NOT_FOUND, "아직 학생을 만들지 않았습니다"),
-  STUDENT_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 학생이 있습니다 (계정당 한 명)");
+  STUDENT_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 학생이 있습니다 (계정당 한 명)"),
+
+  // 전투
+  BATTLE_NOT_ONGOING(HttpStatus.CONFLICT, "이미 끝난 전투입니다"),
+  BATTLE_NOT_YOUR_TURN(HttpStatus.BAD_REQUEST, "지금은 그 유닛의 차례가 아닙니다"),
+  BATTLE_INVALID_TARGET(HttpStatus.BAD_REQUEST, "그 대상에게는 할 수 없습니다"),
+  BATTLE_UNKNOWN_SPELL(HttpStatus.BAD_REQUEST, "쓸 수 없는 마법입니다"),
+  BATTLE_SPELL_COOLDOWN(HttpStatus.BAD_REQUEST, "아직 다시 쓸 수 없습니다"),
+  BATTLE_NOT_ENOUGH_MP(HttpStatus.BAD_REQUEST, "마력이 부족합니다"),
+  BATTLE_CANNOT_FLEE(HttpStatus.BAD_REQUEST, "도망칠 수 없습니다");
 
   private final HttpStatus status;
   private final String message;
