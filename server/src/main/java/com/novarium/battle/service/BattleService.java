@@ -1,0 +1,254 @@
+package com.novarium.battle.service;
+
+import com.novarium.battle.domain.Battle;
+import com.novarium.battle.domain.BattleEngine;
+import com.novarium.battle.domain.BattleEvent;
+import com.novarium.battle.domain.BattleState;
+import com.novarium.battle.domain.BattleState.Status;
+import com.novarium.battle.domain.BattleUnit;
+import com.novarium.battle.domain.Encounter;
+import com.novarium.battle.domain.EncounterTable;
+import com.novarium.battle.domain.Field;
+import com.novarium.battle.domain.Monster;
+import com.novarium.battle.domain.Spell;
+import com.novarium.battle.domain.SpellDefinition;
+import com.novarium.battle.dto.BattleCommandRequest;
+import com.novarium.battle.dto.BattleResponse;
+import com.novarium.battle.repository.BattleRepository;
+import com.novarium.battle.repository.EncounterRepository;
+import com.novarium.battle.repository.MonsterRepository;
+import com.novarium.battle.repository.SpellDefinitionRepository;
+import com.novarium.common.exception.BusinessException;
+import com.novarium.common.exception.DataIntegrity;
+import com.novarium.common.exception.ErrorCode;
+import com.novarium.common.random.RandomProvider;
+import com.novarium.common.random.SeededRandom;
+import com.novarium.inventory.service.InventoryService;
+import com.novarium.student.config.GrowthBalance;
+import com.novarium.student.config.StudentBalance;
+import com.novarium.student.domain.GrowthRule;
+import com.novarium.student.domain.StatBlock;
+import com.novarium.student.domain.Student;
+import com.novarium.student.repository.StudentRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 전투 세션 (docs/03 §2.6, docs/04 전투 API). 판정은 {@link BattleEngine}이 하고, 여기서는 소유자 확인·턴 확인·상태 저장/복원·결과
+ * 반영을 한 트랜잭션으로 묶는다.
+ */
+@Service
+public class BattleService {
+
+  private final StudentRepository studentRepository;
+  private final BattleRepository battleRepository;
+  private final EncounterRepository encounterRepository;
+  private final MonsterRepository monsterRepository;
+  private final SpellDefinitionRepository spellRepository;
+  private final InventoryService inventoryService;
+  private final BattleEngine engine;
+  private final BattleStateCodec codec;
+  private final RandomProvider random;
+  private final StudentBalance studentBalance;
+  private final GrowthRule growthRule;
+  private final Clock clock;
+
+  public BattleService(
+      StudentRepository studentRepository,
+      BattleRepository battleRepository,
+      EncounterRepository encounterRepository,
+      MonsterRepository monsterRepository,
+      SpellDefinitionRepository spellRepository,
+      InventoryService inventoryService,
+      BattleEngine engine,
+      BattleStateCodec codec,
+      RandomProvider random,
+      StudentBalance studentBalance,
+      GrowthBalance growthBalance,
+      Clock clock) {
+    this.studentRepository = studentRepository;
+    this.battleRepository = battleRepository;
+    this.encounterRepository = encounterRepository;
+    this.monsterRepository = monsterRepository;
+    this.spellRepository = spellRepository;
+    this.inventoryService = inventoryService;
+    this.engine = engine;
+    this.codec = codec;
+    this.random = random;
+    this.studentBalance = studentBalance;
+    this.growthRule = growthBalance.rule();
+    this.clock = clock;
+  }
+
+  /**
+   * @param created 새로 만들었으면 true, 진행 중이던 전투를 돌려주면 false
+   */
+  public record StartResult(BattleResponse battle, boolean created) {}
+
+  /** 들판 전투 시작. 진행 중인 전투가 있으면 새로 만들지 않고 그것을 돌려준다 (새로고침해도 이어서) */
+  @Transactional
+  public StartResult start(Long accountId, Field field) {
+    Student student = student(accountId);
+    Optional<Battle> ongoing = battleRepository.findByOngoingStudentId(student.getId());
+    if (ongoing.isPresent()) {
+      Battle b = ongoing.get();
+      return new StartResult(
+          BattleResponse.of(b.getId(), codec.read(b.getStateJson()), List.of(), null), false);
+    }
+
+    long seed = newSeed();
+    SeededRandom rnd = new SeededRandom(seed);
+    // 조우는 서버가 정한다: 클라이언트는 들판만 알린다
+    BattleState state = BattleState.of(List.of(studentUnit(student)), encounter(field, rnd), true);
+    List<BattleEvent> events = engine.start(state, rnd);
+
+    Instant now = clock.instant();
+    Battle battle = Battle.start(student.getId(), Battle.Kind.FIELD, field, seed, now);
+    battle.record(codec.write(state), rnd.state(), state.turn(), state.status(), now);
+    try {
+      battleRepository.saveAndFlush(battle);
+    } catch (DataIntegrityViolationException e) {
+      // 같은 학생의 시작 요청 두 개가 동시에 '진행 중 없음'을 통과한 경우 → UNIQUE(ongoing_student_id)가 막는다
+      if (DataIntegrity.violates(e, "uk_battle_ongoing")) {
+        throw new BusinessException(ErrorCode.BATTLE_ALREADY_ONGOING);
+      }
+      throw e;
+    }
+    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, state);
+    return new StartResult(BattleResponse.of(battle.getId(), state, events, levels), true);
+  }
+
+  @Transactional(readOnly = true)
+  public BattleResponse current(Long accountId) {
+    Student student = student(accountId);
+    Battle battle =
+        battleRepository
+            .findByOngoingStudentId(student.getId())
+            .orElseThrow(() -> new BusinessException(ErrorCode.BATTLE_NOT_FOUND));
+    return BattleResponse.of(battle.getId(), codec.read(battle.getStateJson()), List.of(), null);
+  }
+
+  /**
+   * 명령 하나를 처리한다. 전투 진행·학생 보상·인벤토리가 한 트랜잭션이라 어느 하나가 실패하면 전부 되돌아간다.
+   *
+   * <p>중복 방지 두 겹: ① turn이 다르면 409 (재시도·연타) ② 같은 turn이 동시에 오면 @Version 낙관적 락으로 나중 커밋이 실패 (409)
+   */
+  @Transactional
+  public BattleResponse command(Long accountId, Long battleId, BattleCommandRequest request) {
+    Student student = student(accountId);
+    // 남의 전투도 '없음'과 같은 404: 다른 사람의 전투 id가 있는지조차 알려 주지 않는다
+    Battle battle =
+        battleRepository
+            .findById(battleId)
+            .filter(b -> b.isOwnedBy(student.getId()))
+            .orElseThrow(() -> new BusinessException(ErrorCode.BATTLE_NOT_FOUND));
+    if (request.turn() != battle.getTurn()) {
+      throw new BusinessException(ErrorCode.BATTLE_TURN_MISMATCH);
+    }
+    if (battle.getStatus() != Status.ONGOING) {
+      throw new BusinessException(ErrorCode.BATTLE_NOT_ONGOING);
+    }
+
+    BattleState state = codec.read(battle.getStateJson());
+    SeededRandom rnd = new SeededRandom(battle.getRngState());
+    List<BattleEvent> events = engine.command(state, request.actor(), request.toAction(), rnd);
+
+    battle.record(codec.write(state), rnd.state(), state.turn(), state.status(), clock.instant());
+    // 전투 행(@Version)을 먼저 flush: 같은 턴 명령이 동시에 와도 보상(인벤토리 INSERT)보다 먼저 버전 충돌로 걸러져
+    // 409 CONCURRENT_UPDATE가 된다 (늦게 걸리면 인벤토리 PK 중복으로 500)
+    battleRepository.saveAndFlush(battle);
+    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, state);
+    return BattleResponse.of(battle.getId(), state, events, levels);
+  }
+
+  /** 끝난 전투를 학생에게 반영한다 (docs/03 §2.5). @return 오른 레벨 수 */
+  private int applyResult(Student student, BattleState state) {
+    BattleUnit me = state.student();
+    return switch (state.status()) {
+      case WON -> {
+        student.setHpMp(me.hp(), me.mp(), growthRule);
+        BattleState.Rewards rewards = state.rewards();
+        student.gainStardust(rewards.stardust(), studentBalance.maxStardust());
+        if (!rewards.items().isEmpty()) inventoryService.addAll(student.getId(), rewards.items());
+        // 레벨업하면 HP·MP가 차므로 HP 반영 뒤에
+        yield student.gainExp(rewards.exp(), growthRule);
+      }
+      case LOST -> {
+        // 패배 페널티 없음: HP 1로 마을에 돌아간다
+        student.setHpMp(1, me.mp(), growthRule);
+        yield 0;
+      }
+      case FLED -> {
+        student.setHpMp(me.hp(), me.mp(), growthRule);
+        yield 0;
+      }
+      case ONGOING -> throw new IllegalStateException("진행 중인 전투는 반영하지 않습니다");
+    };
+  }
+
+  private Student student(Long accountId) {
+    return studentRepository
+        .findByAccountId(accountId)
+        .orElseThrow(() -> new BusinessException(ErrorCode.STUDENT_NOT_FOUND));
+  }
+
+  private BattleUnit studentUnit(Student s) {
+    StatBlock stats = s.stats(growthRule);
+    return BattleUnit.student(
+        s.getName(),
+        s.getMainElement(),
+        stats,
+        // HP 0이면 1로(쓰러진 채 나설 수 없음), 밸런스 조정으로 최대치가 줄었으면 최대치로
+        Math.clamp(s.getHp(), 1, stats.maxHp()),
+        Math.min(s.getMp(), stats.maxMp()),
+        knownSpells(s));
+  }
+
+  /**
+   * 학생이 아는 마법. M5-1(수업·spell_progress) 전까지는 '입학 때 주 원소 1단계 마법을 안다' (사용자 결정 2026-11-23, docs/03
+   * §4.2).
+   */
+  private List<Spell> knownSpells(Student s) {
+    return spellRepository.findAll(Sort.by("code")).stream()
+        .filter(sp -> sp.getElement() == s.getMainElement() && sp.getTier() == 1)
+        .map(SpellDefinition::toSpell)
+        .toList();
+  }
+
+  private List<BattleUnit> encounter(Field field, RandomProvider rnd) {
+    List<Encounter> rows = encounterRepository.findByFieldOrderByMonsterCode(field);
+    if (rows.isEmpty()) throw new IllegalStateException("조우표가 없는 들판: " + field);
+    List<String> codes =
+        EncounterTable.of(rows.stream().map(Encounter::toEntry).toList()).roll(rnd);
+    Map<String, Monster> monsters = new HashMap<>();
+    return codes.stream()
+        .map(code -> {
+          Monster m =
+              monsters.computeIfAbsent(
+                  code,
+                  c ->
+                      monsterRepository
+                          .findById(c)
+                          .orElseThrow(() -> new IllegalStateException("없는 몬스터: " + c)));
+          SpellDefinition spell =
+              m.getSpellCode() == null
+                  ? null
+                  : spellRepository.findById(m.getSpellCode()).orElseThrow();
+          return m.toBattleUnit(spell);
+        })
+        .toList();
+  }
+
+  /** 전투 시드 (62비트). 이후 판정은 이 시드의 SeededRandom이 맡아 재현할 수 있다 */
+  private long newSeed() {
+    return ((long) random.nextInt(1 << 30) << 32) | random.nextInt(Integer.MAX_VALUE);
+  }
+}

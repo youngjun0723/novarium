@@ -6,9 +6,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** 컨트롤러에서 올라온 예외를 통일된 ErrorResponse로 바꾼다. */
 @RestControllerAdvice
@@ -33,6 +35,20 @@ public class GlobalExceptionHandler {
         .forEach(error -> details.putIfAbsent(error.getField(), error.getDefaultMessage()));
     return ResponseEntity.status(ErrorCode.VALIDATION_FAILED.status())
         .body(ErrorResponse.of(ErrorCode.VALIDATION_FAILED, details));
+  }
+
+  /** 낙관적 락 충돌: 같은 행을 동시에 고친 요청 중 나중 것 (예: 같은 턴 전투 명령 두 개) */
+  @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+  ResponseEntity<ErrorResponse> handleOptimisticLock(ObjectOptimisticLockingFailureException e) {
+    return ResponseEntity.status(ErrorCode.CONCURRENT_UPDATE.status())
+        .body(ErrorResponse.of(ErrorCode.CONCURRENT_UPDATE));
+  }
+
+  /** 경로·쿼리 값의 타입이 틀림 (예: /battles/abc) → 500이 아니라 400 */
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+    return ResponseEntity.status(ErrorCode.VALIDATION_FAILED.status())
+        .body(ErrorResponse.of(ErrorCode.VALIDATION_FAILED, Map.of(e.getName(), "형식이 올바르지 않습니다")));
   }
 
   /** JSON 형식 자체가 깨진 요청 */

@@ -156,5 +156,35 @@ class GrowthTest {
       assertThat(s.getHp()).isEqualTo(60);
       assertThat(s.getMp()).isEqualTo(20);
     }
+
+    @Test
+    void 전투가_끝나면_남은_HP_MP를_그대로_저장한다_범위는_자른다() {
+      Student s = student(Element.FIRE);
+      s.setHpMp(17, 4, RULE);
+      assertThat(s.getHp()).isEqualTo(17);
+      assertThat(s.getMp()).isEqualTo(4);
+      s.setHpMp(999, -5, RULE);
+      assertThat(s.getHp()).isEqualTo(60);
+      assertThat(s.getMp()).isZero();
+    }
+  }
+
+  @Nested
+  class 별가루 {
+
+    @Test
+    void 얻으면_더하고_상한에서_자른다() {
+      Student s = student(Element.FIRE); // 100
+      s.gainStardust(25, 999_999);
+      assertThat(s.getStardust()).isEqualTo(125);
+      s.gainStardust(Integer.MAX_VALUE, 999_999);
+      assertThat(s.getStardust()).isEqualTo(999_999);
+    }
+
+    @Test
+    void 음수는_거부() {
+      assertThatThrownBy(() -> student(Element.FIRE).gainStardust(-1, 999_999))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
   }
 }

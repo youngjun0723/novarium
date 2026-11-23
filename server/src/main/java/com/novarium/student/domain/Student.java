@@ -195,6 +195,19 @@ public class Student {
     gainExp(0, rule);
   }
 
+  /** 전투가 끝난 뒤 남은 HP·MP를 저장한다 (0~최대치로 자름) */
+  public void setHpMp(int hp, int mp, GrowthRule rule) {
+    StatBlock stats = stats(rule);
+    this.hp = Math.clamp(hp, 0, stats.maxHp());
+    this.mp = Math.clamp(mp, 0, stats.maxMp());
+  }
+
+  /** 별가루를 얻는다. 상한(DB CHECK와 같은 값)에서 자른다 */
+  public void gainStardust(int amount, int max) {
+    if (amount < 0) throw new IllegalArgumentException("별가루 보상은 음수일 수 없습니다");
+    this.stardust = (int) Math.min((long) stardust + amount, max);
+  }
+
   /** HP·MP를 더하거나 뺀다 (0~최대치로 자름) */
   public void changeHpMp(int deltaHp, int deltaMp, GrowthRule rule) {
     StatBlock stats = stats(rule);

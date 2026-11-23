@@ -19,3 +19,19 @@ balance:
     level-cap: 15         # V3 마이그레이션 ck_student_level과 같아야 한다
     first-year-cap: 10    # 1학년은 진급 시험 전까지 Lv10
     initial-credits: 3
+  # 전투 (docs/03-시스템설계.md §2). 배율·확률은 정수 퍼센트
+  battle:
+    gauge-full: 100
+    start-gauge-max: 30          # 시작 게이지 0~30
+    wait-gauge: 50               # 대기 후 50에서 다시
+    wait-damage-pct: 50          # 대기 중 받는 피해 50%
+    strong-pct: 150              # 약점 상성
+    weak-pct: 50                 # 같은 원소
+    random-min-pct: 90
+    random-max-pct: 110
+    flee-base-pct: 50
+    flee-per-spd-pct: 2
+    flee-min-pct: 10
+    flee-max-pct: 90
+    main-element-power-pct: 120  # 학생 주 원소 마법 +20%
+    monster-spell-chance-pct: 33

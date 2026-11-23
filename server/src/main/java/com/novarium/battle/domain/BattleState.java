@@ -73,6 +73,35 @@ public final class BattleState {
     return new BattleState(all, fleeable);
   }
 
+  /** 저장용 값 (battle.state_json) */
+  public BattleSnapshot snapshot() {
+    return new BattleSnapshot(
+        fleeable,
+        status,
+        started,
+        turn,
+        actorId,
+        rewards,
+        units.stream().map(BattleUnit::snapshot).toList());
+  }
+
+  /** 저장한 값에서 되살린다. of()와 달리 쓰러진 유닛·끝난 전투도 그대로 받는다 */
+  public static BattleState restore(BattleSnapshot s) {
+    List<BattleUnit> restored = new ArrayList<>();
+    for (int i = 0; i < s.units().size(); i++) {
+      BattleUnit u = BattleUnit.restore(s.units().get(i));
+      u.assignId(i);
+      restored.add(u);
+    }
+    BattleState state = new BattleState(restored, s.fleeable());
+    state.status = Objects.requireNonNull(s.status());
+    state.started = s.started();
+    state.turn = s.turn();
+    state.actorId = s.actorId();
+    state.rewards = s.rewards();
+    return state;
+  }
+
   public List<BattleUnit> units() {
     return units;
   }

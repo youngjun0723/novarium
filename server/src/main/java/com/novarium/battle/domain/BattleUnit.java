@@ -200,6 +200,43 @@ public final class BattleUnit {
     return spells.stream().filter(s -> s.code().equals(spellCode)).findFirst();
   }
 
+  BattleSnapshot.Unit snapshot() {
+    return new BattleSnapshot.Unit(
+        kind,
+        code,
+        element,
+        stats,
+        spells,
+        exp,
+        stardust,
+        drops,
+        hp,
+        mp,
+        gauge,
+        guarding,
+        new TreeMap<>(cooldowns));
+  }
+
+  /** 저장된 상태에서 되살린다 (쓰러진 유닛도 그대로). id는 BattleState가 매긴다 */
+  static BattleUnit restore(BattleSnapshot.Unit u) {
+    BattleUnit unit =
+        new BattleUnit(
+            u.kind(),
+            u.code(),
+            u.element(),
+            u.stats(),
+            u.hp(),
+            u.mp(),
+            u.spells(),
+            u.exp(),
+            u.stardust(),
+            u.drops());
+    unit.gauge = u.gauge();
+    unit.guarding = u.guarding();
+    if (u.cooldowns() != null) unit.cooldowns.putAll(u.cooldowns());
+    return unit;
+  }
+
   // --- BattleEngine 전용 ---
 
   void assignId(int id) {
