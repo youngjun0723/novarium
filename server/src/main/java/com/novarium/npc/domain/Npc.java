@@ -10,7 +10,9 @@ public enum Npc {
   /** 불 선생님 */
   DORKAN("dorkan"),
   /** 서리 선생님 */
-  SEIRA("seira");
+  SEIRA("seira"),
+  /** 돌봄소 조교 (M6-3) */
+  PIPPIN("pippin");
 
   private final String code;
 

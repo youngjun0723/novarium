@@ -6,6 +6,9 @@ export const SPELL_NAMES: Readonly<Record<string, string>> = {
   FROST_1: '서리 숨결',
   FROST_2: '얼음 창',
   FROST_3: '서리 폭발',
+  // 펫 스킬 (docs/03 §6.4)
+  FLAME_CLAW: '불꽃 할퀴기',
+  FROST_FEATHER: '서리 깃털',
 };
 
 export const ITEM_NAMES: Readonly<Record<string, string>> = {

@@ -26,6 +26,7 @@ public final class PetDtos {
   /**
    * @param hunger now 시점 계산값 (docs/04: hunger는 계산값)
    * @param hatchAt 알이면 부화할 수 있는 시각, 부화했으면 null
+   * @param secondsToHatch 알이면 서버 시계로 부화까지 남은 초(올림, 0 이상), 부화했으면 null — 기기 시계가 달라도 이 값부터 센다
    * @param stats 전투 능력치 변환값 (docs/03 §6.2)
    */
   public record PetResponse(
@@ -45,6 +46,7 @@ public final class PetDtos {
       boolean inParty,
       Instant obtainedAt,
       Instant hatchAt,
+      Long secondsToHatch,
       int patsLeft) {
 
     public static PetResponse of(Pet pet, Instant now, PetRule rule) {
@@ -65,7 +67,13 @@ public final class PetDtos {
           pet.isInParty(),
           pet.getObtainedAt(),
           pet.isHatched() ? null : pet.hatchAt(rule),
+          pet.isHatched() ? null : secondsUntil(now, pet.hatchAt(rule)),
           pet.isHatched() ? pet.patsLeft(now, rule) : 0);
+    }
+
+    private static long secondsUntil(Instant now, Instant at) {
+      long ms = Math.max(0, java.time.Duration.between(now, at).toMillis());
+      return (ms + 999) / 1000;
     }
   }
 

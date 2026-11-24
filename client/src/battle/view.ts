@@ -1,5 +1,12 @@
 // 전투 화면의 상태 계산 (Phaser 없음, Vitest). 판정은 서버가 하고, 여기서는 서버 응답을 연출 순서대로 펼치기만 한다.
-import type { BattleEvent, BattleResponse, BattleStatus, BattleUnit, Field } from '../api';
+import type {
+  BattleEvent,
+  BattleResponse,
+  BattleSpell,
+  BattleStatus,
+  BattleUnit,
+  Field,
+} from '../api';
 import type { MapDef, MapId } from '../data/maps';
 import type { WorldData } from '../scenes/WorldScene';
 
@@ -133,4 +140,11 @@ export function fieldMap(
   field: Field | null | undefined,
 ): MapDef | undefined {
   return field ? Object.values(maps).find((m) => m.encounter?.field === field) : undefined;
+}
+
+/** 마법 버튼 뒤에 붙는 비용 표시: 마법은 MP, 펫 스킬(MP 0)은 쿨타임이 남았을 때만 */
+export function spellCost(spell: BattleSpell): string {
+  if (spell.mpCost > 0) return ` (MP ${spell.mpCost})`;
+  if (spell.cooldownLeft > 0) return ` (쿨타임 ${spell.cooldownLeft})`;
+  return '';
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent, BattleResponse, BattleUnit } from '../api';
 import { MAPS } from '../data/maps';
-import { applyEvent, commandBody, destinationAfter, menuFor, rewind } from './view';
+import { applyEvent, commandBody, destinationAfter, menuFor, rewind, spellCost } from './view';
 
 const unit = (over: Partial<BattleUnit>): BattleUnit => ({
   id: 0,
@@ -161,5 +161,14 @@ describe('끝난 뒤 돌아갈 곳', () => {
       map: 'ember',
       arrive: 'arrive-field',
     });
+  });
+});
+
+describe('spellCost', () => {
+  const spell = { code: 'X', element: 'FIRE' as const, target: 'SINGLE' as const };
+  it('마법은 MP, 펫 스킬은 쿨타임이 남았을 때만 표시한다', () => {
+    expect(spellCost({ ...spell, mpCost: 3, cooldownLeft: 0 })).toBe(' (MP 3)');
+    expect(spellCost({ ...spell, mpCost: 0, cooldownLeft: 2 })).toBe(' (쿨타임 2)');
+    expect(spellCost({ ...spell, mpCost: 0, cooldownLeft: 0 })).toBe('');
   });
 });

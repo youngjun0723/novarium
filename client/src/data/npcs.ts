@@ -1,5 +1,5 @@
 // NPC와 대사 (docs/02-세계관.md §3). 이름·대사는 모두 오리지널.
-// 미션 수락·보고 대사는 M5-3에서 미션 상태에 따라 추가한다.
+// 미션 수락·보고 대사는 data/missions.ts (미션 상태에 따라 ui/missionTalk.ts가 보여 준다).
 import type { Appearance, Element } from '../api';
 import type { MapId } from './maps';
 
@@ -16,6 +16,8 @@ export interface NpcDef {
   lines: readonly string[];
   /** 수호관이면 대화 끝에 이 원소의 강의실로 갈지 묻는다 (docs/03 §4.2) */
   classroom?: Element;
+  /** 돌봄소 조교면 대화 끝에 돌봄소로 갈지 묻는다 (docs/03 §6) */
+  nursery?: boolean;
 }
 
 export const NPCS: readonly NpcDef[] = [
@@ -64,6 +66,21 @@ export const NPCS: readonly NpcDef[] = [
       '얼음은 서두르면 금이 가요. 천천히, 정확하게.',
       '얼음안개 물가에 나갈 땐 따뜻하게 입고 가요.',
       '수업은 준비되면 알려 줄게요.',
+    ],
+  },
+  {
+    code: 'pippin',
+    name: '피핀',
+    title: '돌봄소 조교',
+    map: 'hub',
+    marker: 'npc-pippin',
+    nursery: true,
+    appearance: { skin: 1, hair: 2, outfit: 2 },
+    element: 'NATURE',
+    lines: [
+      '앗, 안녕! 난 동물 돌봄소 조교 피핀이야. …앗, 알 바구니 엎을 뻔했다.',
+      '여기선 펫 알을 나눠 주고, 먹이랑 훈련도 도와줘.',
+      '배고픈 아이는 싸우러 못 나가. 먹이를 주면 기운도 금방 돌아와!',
     ],
   },
 ];

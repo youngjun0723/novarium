@@ -5,8 +5,8 @@ import { MAPS } from './maps';
 import { NPCS } from './npcs';
 
 describe('NPC 레지스트리', () => {
-  it('학교장과 MVP 마을 수호관 2명이 있다', () => {
-    expect(NPCS.map((n) => n.code).sort()).toEqual(['dorkan', 'principal', 'seira']);
+  it('학교장, MVP 마을 수호관 2명, 돌봄소 조교가 있다', () => {
+    expect(NPCS.map((n) => n.code).sort()).toEqual(['dorkan', 'pippin', 'principal', 'seira']);
   });
 
   it.each(NPCS)('$code: 맵에 자리 마커가 하나 있고 그 칸은 지나갈 수 없다', (npc) => {

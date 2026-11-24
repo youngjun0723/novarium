@@ -287,6 +287,10 @@ class MissionFlowTest {
     talk(p, "nobody")
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("NPC_NOT_FOUND"));
+    // 클라이언트 src/data/npcs.ts의 NPC는 모두 서버에도 있다
+    for (String npc : java.util.List.of("principal", "dorkan", "seira", "pippin")) {
+      talk(p, npc).andExpect(status().isNoContent());
+    }
   }
 
   @Test

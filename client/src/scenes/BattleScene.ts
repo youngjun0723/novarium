@@ -8,6 +8,7 @@ import {
   type BattleEvent,
   type BattleResponse,
   type BattleUnit,
+  type Species,
   type Student,
 } from '../api';
 import {
@@ -19,6 +20,7 @@ import {
   rewind,
   type Command,
   type Menu,
+  spellCost,
 } from '../battle/view';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { MAPS } from '../data/maps';
@@ -26,7 +28,9 @@ import { monsterName } from '../data/monsters';
 import { itemName, spellName } from '../data/names';
 import { BattleFx, type Spot } from '../fx/battle';
 import { FxLayer } from '../fx/FxLayer';
+import { PET_SIZE, petTexture } from '../gfx/petTexture';
 import { PLAYER_HEIGHT, playerTexture } from '../gfx/playerTexture';
+import { PET_NAMES } from '../pet/view';
 import { SYMBOL_SIZE, symbolTexture } from '../gfx/symbolTexture';
 import { Panel } from '../ui/overlay';
 import type { TitleData } from './TitleScene';
@@ -162,6 +166,11 @@ export class BattleScene extends Phaser.Scene {
           playerTexture(this, student.appearance, student.mainElement),
         );
         sprite.setDisplayOrigin(sprite.width / 2, PLAYER_HEIGHT - 2);
+      } else if (u.kind === 'PET') {
+        // 전투 응답에는 성장 단계가 없어 아기 모습으로 그린다
+        sprite = this.add
+          .image(p.x, p.y, petTexture(this, u.code as Species, 'BABY'))
+          .setOrigin(0.5, (PET_SIZE - 2) / PET_SIZE);
       } else {
         sprite = this.add
           .image(p.x, p.y, symbolTexture(this, u.element ?? 'FIRE'))
@@ -204,6 +213,7 @@ export class BattleScene extends Phaser.Scene {
 
   private name(u: BattleUnit | undefined): string {
     if (!u) return '';
+    if (u.kind === 'PET') return PET_NAMES[u.code as Species] ?? u.code;
     if (u.kind !== 'MONSTER') return u.code;
     const enemies = this.units.filter((v) => v.side === 'ENEMY');
     const base = monsterName(u.code);
@@ -415,7 +425,7 @@ export class BattleScene extends Phaser.Scene {
     button('때리기', () => this.chooseTarget(menu, (target) => ({ action: 'ATTACK', target })));
     for (const { spell, usable } of menu.spells) {
       button(
-        `${spellName(spell.code)} (MP ${spell.mpCost})`,
+        `${spellName(spell.code)}${spellCost(spell)}`,
         () =>
           spell.target === 'ALL'
             ? void this.send({ action: 'SPELL', spellCode: spell.code })
@@ -545,6 +555,11 @@ export class BattleScene extends Phaser.Scene {
       }
       if ((result.levelsGained ?? 0) > 0) {
         panel.add('p', { textContent: `레벨 업! (+${result.levelsGained})`, className: 'sub' });
+      }
+      for (const [species, levels] of Object.entries(result.petLevelsGained ?? {})) {
+        if (levels <= 0) continue;
+        const petName = PET_NAMES[species as Species] ?? species;
+        panel.add('p', { textContent: `${petName} 레벨 업! (+${levels})`, className: 'sub' });
       }
     }
     if (result.status === 'LOST') {

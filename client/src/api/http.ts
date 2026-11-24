@@ -29,6 +29,8 @@ export interface RequestOptions {
 export interface Http {
   get<T>(path: string, options?: RequestOptions): Promise<T>;
   post<T>(path: string, body: unknown, options?: RequestOptions): Promise<T>;
+  /** 리소스 전체 교체 (예: 펫 파티 편성) */
+  put<T>(path: string, body: unknown, options?: RequestOptions): Promise<T>;
 }
 
 interface HttpConfig {
@@ -140,6 +142,7 @@ export function createHttp({ fetch: doFetch, tokens, baseUrl = '' }: HttpConfig)
   return {
     get: (path, options = {}) => request('GET', path, undefined, options),
     post: (path, body, options = {}) => request('POST', path, body, options),
+    put: (path, body, options = {}) => request('PUT', path, body, options),
   };
 }
 

@@ -101,6 +101,8 @@ export interface BattleResponse {
   events: BattleEvent[];
   rewards?: { exp: number; stardust: number; items: string[] };
   levelsGained?: number;
+  /** 동행 펫 종 → 오른 레벨 수 (끝났고 동행 펫이 있을 때만) */
+  petLevelsGained?: Record<string, number>;
 }
 
 export interface BattleCommandBody {
@@ -195,4 +197,52 @@ export interface MissionReport {
   schoolYear: number;
   stardust: number;
   credits: number;
+}
+
+// ---- 펫 (server/.../pet/dto/PetDtos) ----
+
+export type Species = 'PIKO' | 'MOCHI';
+export type PetStage = 'EGG' | 'BABY' | 'ADULT';
+export type PetStat = 'STR' | 'AGI' | 'MAG';
+
+export interface PetInfo {
+  id: number;
+  species: Species;
+  element: Element;
+  stage: PetStage;
+  /** 서버가 지금 시각으로 계산한 값 */
+  hunger: number;
+  affection: number;
+  str: number;
+  agi: number;
+  mag: number;
+  level: number;
+  exp: number;
+  hp: number;
+  /** 전투 능력치 변환값 */
+  stats: { maxHp: number; maxMp: number; atk: number; mag: number; def: number; spd: number };
+  inParty: boolean;
+  obtainedAt: string;
+  /** 알이면 부화할 수 있는 시각 (서버 시계) */
+  hatchAt?: string | null;
+  /** 알이면 서버 시계로 부화까지 남은 초 (받은 순간부터 센다 — 기기 시계와 무관) */
+  secondsToHatch?: number | null;
+  patsLeft: number;
+}
+
+export interface PetCare {
+  pet: PetInfo;
+  grewUp: boolean;
+  /** 먹이를 줬으면 남은 먹이 수 */
+  foodLeft?: number | null;
+}
+
+export interface PetTrainResult {
+  pet: PetInfo;
+  success: boolean;
+  stat: PetStat;
+  gained: number;
+  grewUp: boolean;
+  /** 학생의 남은 기력 */
+  energy: number;
 }

@@ -27,6 +27,7 @@ import { parseMap, type ParsedMap } from '../world/tilemap';
 import { TILE_SIZE } from '../world/tiles';
 import type { BattleData } from './BattleScene';
 import type { LessonData } from './LessonScene';
+import type { NurseryData } from './NurseryScene';
 import type { TitleData } from './TitleScene';
 import type { TransitionScene } from './TransitionScene';
 
@@ -289,7 +290,11 @@ export class WorldScene extends Phaser.Scene {
     this.hud.closeMissions();
     void new MissionTalk(this, def, {
       done: release,
-      nothing: () => (def.classroom ? this.offerClassroom(def, def.classroom) : release()),
+      nothing: () => {
+        if (def.classroom) this.offerClassroom(def, def.classroom);
+        else if (def.nursery) this.offerNursery(def);
+        else release();
+      },
       examStarted: (battle) => {
         const student = this.student;
         if (!student) {
@@ -331,6 +336,39 @@ export class WorldScene extends Phaser.Scene {
           teacher: def.name,
           back: { map: this.def.id, at: { x: player.x, y: player.y } },
         } satisfies LessonData);
+      },
+      'primary',
+      row,
+    );
+    panel.button(
+      '다음에',
+      () => {
+        panel.root.remove();
+        this.leaving = false;
+      },
+      '',
+      row,
+    );
+  }
+
+  /** 돌봄소 조교와 대화가 끝나면 돌봄소에 갈지 묻는다 */
+  private offerNursery(def: NpcDef): void {
+    const player = this.player;
+    if (!player) return;
+    this.leaving = true;
+    player.setVelocity(0, 0);
+    const panel = new Panel(this, 'center');
+    panel.add('p', { textContent: `${def.title} ${def.name}: 돌봄소에 들어가 볼래?` });
+    const row = panel.add('div', { className: 'row' });
+    let chosen = false;
+    panel.button(
+      '돌봄소 가기',
+      () => {
+        if (chosen) return;
+        chosen = true;
+        this.scene.start('Nursery', {
+          back: { map: this.def.id, at: { x: player.x, y: player.y } },
+        } satisfies NurseryData);
       },
       'primary',
       row,

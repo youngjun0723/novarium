@@ -149,7 +149,9 @@ class PetFlowTest {
         .andExpect(jsonPath("$.element").value("FIRE"))
         .andExpect(jsonPath("$.hunger").value(100))
         .andExpect(jsonPath("$.level").value(1))
-        .andExpect(jsonPath("$.hatchAt").isNotEmpty());
+        .andExpect(jsonPath("$.hatchAt").isNotEmpty())
+        // 기기 시계와 상관없이 셀 수 있게 서버 시계 기준 남은 초도 준다
+        .andExpect(jsonPath("$.secondsToHatch").value(600));
     adopt(p, "PIKO")
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("PET_SPECIES_OWNED"));

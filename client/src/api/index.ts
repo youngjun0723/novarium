@@ -11,6 +11,11 @@ import type {
   LessonStart,
   MissionInfo,
   MissionReport,
+  PetCare,
+  PetInfo,
+  PetStat,
+  PetTrainResult,
+  Species,
   SpellInfo,
   Student,
   TokenResponse,
@@ -22,6 +27,7 @@ export type {
   BattleCommandBody,
   BattleEvent,
   BattleResponse,
+  BattleSpell,
   BattleStatus,
   BattleUnit,
   Element,
@@ -34,6 +40,12 @@ export type {
   MissionReward,
   MissionStatus,
   MissionType,
+  PetCare,
+  PetInfo,
+  PetStage,
+  PetStat,
+  PetTrainResult,
+  Species,
   SpellInfo,
   Student,
 } from './types';
@@ -147,5 +159,40 @@ export const exams = {
   /** 진급 시험 전투 시작. 진행 중 시험이 있으면 그것. 조건이 안 되면 400 EXAM_NOT_AVAILABLE(details.reason) */
   start(): Promise<BattleResponse> {
     return http.post<BattleResponse>('/api/v1/exams', undefined);
+  },
+};
+
+export const pets = {
+  /** 내 펫 (배고픔은 서버가 지금 시각으로 계산) */
+  list(): Promise<PetInfo[]> {
+    return http.get<PetInfo[]>('/api/v1/pets');
+  },
+
+  /** 돌봄소에서 알 받기 (무료, 종마다 1마리) */
+  adopt(species: Species): Promise<PetInfo> {
+    return http.post<PetInfo>('/api/v1/pets', { species });
+  },
+
+  hatch(id: number): Promise<PetInfo> {
+    return http.post<PetInfo>(`/api/v1/pets/${id}/hatch`, undefined);
+  },
+
+  /** 먹이 1개 (배고픔 +30, 애정 +2, HP 가득) */
+  feed(id: number): Promise<PetCare> {
+    return http.post<PetCare>(`/api/v1/pets/${id}/feed`, undefined);
+  },
+
+  pat(id: number): Promise<PetCare> {
+    return http.post<PetCare>(`/api/v1/pets/${id}/pet`, undefined);
+  },
+
+  /** 훈련 (기력 10). 성공 여부·상승량은 서버가 정한다 */
+  train(id: number, stat: PetStat): Promise<PetTrainResult> {
+    return http.post<PetTrainResult>(`/api/v1/pets/${id}/train`, { stat });
+  },
+
+  /** 전투 동행 편성: 보낸 목록으로 통째로 바꾼다 (최대 2마리) */
+  setParty(petIds: number[]): Promise<PetInfo[]> {
+    return http.put<PetInfo[]>('/api/v1/pets/party', { petIds });
   },
 };
