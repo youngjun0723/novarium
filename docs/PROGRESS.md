@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M7 상점 · 아이템 · 생활
-- **다음 작업**: M7-3 상점 UI & 온실 쉼터 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **다음 작업**: M7-3b 상점·가방·쉼터 화면 (M7-3을 a/b로 나눔) (M5-2b 룬 서버 채점은 후속·선택으로 남김)
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -101,6 +101,7 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-24 | M_FIRST_LESSON 조건을 "출신 원소 1단계 습득" → "수업 1회"로 (사용자 결정) | 주 원소 1단계는 입학 때 이미 알아서 수락 즉시 완료되는 문제 |
 | 2026-11-24 | 미션 진행도는 수락 후 이벤트만 센다, 다른 원소 1단계는 먼저 배운 것 인정 (사용자 결정) | 통계 카운터 없이 단순. 이미 배운 마법을 다시 배울 수 없어서 예외 |
 | 2026-11-24 | 미션 집계는 도메인 이벤트(sealed GameEvent) + 동기 @EventListener(MANDATORY), AFTER_COMMIT 아님 | 전투·수업은 미션을 모름. 보상과 진행도가 함께 커밋·롤백 (비동기면 유실·중복 가능) |
+| 2026-11-24 | 쉼터 30초는 화면 연출, 서버는 즉시 회복 (사용자 결정). 전투 시작은 학생 version을 강제로 올림 | 횟수·기력이 이미 제한. "확인 후 행동" 사이에 끼어드는 전투 시작을 낙관적 락으로 잡기 위해 (리뷰 반영) |
 | 2026-11-24 | 구매: 별가루 조건부 UPDATE + 인벤토리 upsert, 상한은 DB CHECK가 최종 판정 | 동시 구매에도 잔액 음수·갱신 손실·돈만 빠짐 없음. 엔티티 @Version은 쓰지 않고 version만 같이 올려 다른 곳의 낙관적 락과 맞춤 |
 | 2026-11-24 | 가구 시드는 M7-5, 돌봄소 상점은 먹이만 (사용자 결정) | 가구 가격·크기·테마는 문서에 없음. 알은 무료 입양 |
 | 2026-11-24 | 남은 시간은 서버가 "남은 초"로 주고 클라이언트는 받은 순간(performance.now)부터 센다 | 기기 시계가 달라도 버튼이 일찍 켜지거나 늦게 켜지지 않음 (리뷰 반영, M5-2 수업 마감과 같은 방식) |
@@ -124,6 +125,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
+
+- 2026-11-24 — [M7-3a] 온실 쉼터 API: M7-3이 커서 a(서버)/b(화면)로 나눔. Flyway V11(student.rest_count·rest_date), balance.rest(기력 10·하루 5회·04시 KST), Student.rest/restsLeft(오늘 횟수 → 가득이면 기력 보호 → 기력 순서, 거절되면 그대로), greenhouse 패키지(RestBalance·RestService·GreenhouseController: GET/POST /students/me/rest — student ↔ battle 순환 없이 진행 중 전투 확인), 30초는 화면 연출만(사용자 결정). 테스트 8건 추가(총 342): 회복·기력·남은 횟수, 하루 5회·다음 날, 가득이면 거절, 기력 부족 그대로, 전투 중 409, 전투 시작 시 학생 version 증가. 리뷰 반영: 휴식(또는 전투 밖 물약)의 "전투 없음" 확인 직후 전투가 시작되면 회복이 덮어써짐 → 전투 생성 때 학생 행 OPTIMISTIC_FORCE_INCREMENT로 겹치면 409. 다음: M7-3b
 
 - 2026-11-24 — [M7-2] 장비·소모품: Flyway V10(student.staff_item_code FK item), Student.equipStaff·stats(rule, staffMag)(학생 정보·전투 능력치에 지팡이 마력), inventory 패키지 EquipmentService·EquipmentController(PUT /students/me/equipment {itemCode|null}: 지팡이·보유·레벨·학년 확인, 장착해도 가방에 남음 / POST /inventory/{code}/use: 학생에게 물약, 원자적 차감, 가득이면 ITEM_NO_EFFECT, 전투 중이면 409), 전투 ITEM 명령(서버 아이템 데이터로 회복량, 같은 트랜잭션 1개 차감, 엔진이 효과 없으면 ITEM_NO_EFFECT로 거절 → 차감 롤백). 테스트 9건 추가(총 334): 장착·해제·마력 반영, 레벨·학년·종류 거절, 전투 밖 물약(효과 없음·회복·없음·종류), 전투 중 물약(회복·차감·턴), 쓸 수 없는/없는 아이템은 턴 그대로, 전투 중 전투 밖 사용 409·가득 찬 대상 차감 롤백, 엔진 효과 없음 거절. 차감 줄 제거 뮤테이션으로 3건 실패 확인. 리뷰 반영: 전투 진행 중 전투 밖 물약이 전투 종료 때 덮어써져 사라짐 → 409, 전투에서 가득 찬 대상에게 물약 소모 → 거절, toAction ITEM 500 → 400, 없는 코드 장착은 ITEM_NOT_EQUIPPABLE, import. 클라이언트(전투 아이템 메뉴·가방 화면)는 M7-3과 함께. 다음: M7-3
 

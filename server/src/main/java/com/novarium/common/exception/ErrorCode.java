@@ -70,6 +70,10 @@ public enum ErrorCode {
   ITEM_NOT_USABLE(HttpStatus.BAD_REQUEST, "쓸 수 없는 아이템입니다"),
   ITEM_NO_EFFECT(HttpStatus.BAD_REQUEST, "지금 써도 효과가 없습니다"),
 
+  // 온실 쉼터
+  REST_DAILY_LIMIT(HttpStatus.BAD_REQUEST, "오늘은 더 쉴 수 없습니다"),
+  REST_NOT_NEEDED(HttpStatus.BAD_REQUEST, "이미 기운이 가득합니다"),
+
   // 진급 시험
   EXAM_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "아직 진급 시험을 볼 수 없습니다"),
 

@@ -90,3 +90,9 @@ balance:
     skill-cooldown: 2            # 쓴 뒤 자기 차례 2번째에 다시
     adult-skill-pct: 150         # 성체는 위력 ×1.5
     battle-win-affection: 1      # 이긴 전투에 살아 있던 펫 애정 +1
+  # 온실 쉼터 (docs/03-시스템설계.md §10). 30초 휴식은 화면 연출만 (2026-11-24 결정)
+  rest:
+    energy-cost: 10              # 기력 → HP·MP 전부 회복
+    daily-limit: 5
+    day-reset-hour: 4            # 하루는 04시에 바뀐다 (펫 쓰다듬기·일일 퀘스트와 같음)
+    zone: Asia/Seoul

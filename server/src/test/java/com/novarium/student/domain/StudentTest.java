@@ -104,6 +104,68 @@ class StudentTest {
   }
 
   @Nested
+  class 쉼터_휴식 {
+
+    static final GrowthRule GROWTH = GrowthRule.defaults();
+    static final java.time.LocalDate TODAY = java.time.LocalDate.of(2026, 11, 20);
+
+    Student hurt() {
+      Student s = studentWithEnergy(100);
+      s.setHpMp(10, 1, GROWTH);
+      return s;
+    }
+
+    @Test
+    void 기력_10을_쓰고_HP_MP를_가득_채운다() {
+      Student s = hurt();
+      s.rest(TODAY, 5, 10, T0, RULE, GROWTH);
+      assertThat(s.getHp()).isEqualTo(s.stats(GROWTH).maxHp());
+      assertThat(s.getMp()).isEqualTo(s.stats(GROWTH).maxMp());
+      assertThat(s.energyAt(T0, RULE)).isEqualTo(90);
+      assertThat(s.restsLeft(TODAY, 5)).isEqualTo(4);
+    }
+
+    @Test
+    void 하루_5번까지이고_다음_날이면_다시_5번() {
+      Student s = studentWithEnergy(100);
+      for (int i = 0; i < 5; i++) {
+        s.setHpMp(1, 1, GROWTH);
+        s.rest(TODAY, 5, 10, T0, RULE, GROWTH);
+      }
+      s.setHpMp(1, 1, GROWTH);
+      org.assertj.core.api.Assertions.assertThatThrownBy(
+              () -> s.rest(TODAY, 5, 10, T0, RULE, GROWTH))
+          .isInstanceOf(com.novarium.common.exception.BusinessException.class)
+          .extracting("errorCode")
+          .isEqualTo(com.novarium.common.exception.ErrorCode.REST_DAILY_LIMIT);
+      assertThat(s.restsLeft(TODAY.plusDays(1), 5)).isEqualTo(5);
+    }
+
+    @Test
+    void 가득_차_있으면_기력을_쓰지_않고_거절한다() {
+      Student s = studentWithEnergy(100); // 새 학생은 가득
+      org.assertj.core.api.Assertions.assertThatThrownBy(
+              () -> s.rest(TODAY, 5, 10, T0, RULE, GROWTH))
+          .extracting("errorCode")
+          .isEqualTo(com.novarium.common.exception.ErrorCode.REST_NOT_NEEDED);
+      assertThat(s.energyAt(T0, RULE)).isEqualTo(100);
+      assertThat(s.restsLeft(TODAY, 5)).isEqualTo(5);
+    }
+
+    @Test
+    void 기력이_모자라면_아무것도_바뀌지_않는다() {
+      Student s = studentWithEnergy(9);
+      s.setHpMp(1, 1, GROWTH);
+      org.assertj.core.api.Assertions.assertThatThrownBy(
+              () -> s.rest(TODAY, 5, 10, T0, RULE, GROWTH))
+          .extracting("errorCode")
+          .isEqualTo(com.novarium.common.exception.ErrorCode.NOT_ENOUGH_ENERGY);
+      assertThat(s.getHp()).isEqualTo(1);
+      assertThat(s.restsLeft(TODAY, 5)).isEqualTo(5);
+    }
+  }
+
+  @Nested
   class 기력과_학점_쓰기 {
 
     @Test

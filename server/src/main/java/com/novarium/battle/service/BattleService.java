@@ -37,6 +37,9 @@ import com.novarium.student.domain.GrowthRule;
 import com.novarium.student.domain.StatBlock;
 import com.novarium.student.domain.Student;
 import com.novarium.student.repository.StudentRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -74,6 +77,8 @@ public class BattleService {
   private final ApplicationEventPublisher publisher;
   private final PetCompanions petCompanions;
   private final ItemRepository itemRepository;
+
+  @PersistenceContext private EntityManager entityManager;
 
   public BattleService(
       StudentRepository studentRepository,
@@ -178,6 +183,9 @@ public class BattleService {
       Field field,
       Function<SeededRandom, List<BattleUnit>> enemies,
       boolean fleeable) {
+    // 전투를 만들면 학생 행의 version도 올린다: 휴식·물약(전투 밖)이 '진행 중 전투 없음'을 확인한 직후 전투가 시작되면
+    // 그 회복이 전투 종료 때 덮어써진다. 학생 행을 함께 '바꾼 것'으로 만들어 겹친 쪽이 낙관적 락 충돌(409)로 실패하게 한다
+    entityManager.lock(student, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
     long seed = newSeed();
     SeededRandom rnd = new SeededRandom(seed);
     Instant now = clock.instant();

@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Version;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -88,6 +89,13 @@ public class Student {
   /** 장착한 지팡이 (M7-2). 조건 확인은 EquipmentService가 아이템 데이터로 한다 */
   @Column(name = "staff_item_code")
   private String staffItemCode;
+
+  /** 쉼터: restDate(04시 기준 하루)에 쉰 횟수 (M7-3a) */
+  @Column(name = "rest_count", nullable = false)
+  private int restCount;
+
+  @Column(name = "rest_date")
+  private LocalDate restDate;
 
   private Student(
       Long accountId,
@@ -186,6 +194,36 @@ public class Student {
 
   public void unequipStaff() {
     this.staffItemCode = null;
+  }
+
+  public int restsLeft(LocalDate today, int dailyLimit) {
+    int used = today.equals(restDate) ? restCount : 0;
+    return Math.max(0, dailyLimit - used);
+  }
+
+  /**
+   * 쉼터 휴식 (docs/03 §10): 기력 energyCost로 HP·MP를 가득. 확인 순서: 오늘 횟수 → 회복할 게 있는가(가득이면 기력 보호) → 기력. 거절되면
+   * 아무것도 바꾸지 않는다.
+   *
+   * @param today 04시 기준 '오늘' (하루 계산은 부르는 쪽이 — student가 쉼터 설정을 모르게)
+   */
+  public void rest(
+      LocalDate today,
+      int dailyLimit,
+      int energyCost,
+      Instant now,
+      EnergyRule energyRule,
+      GrowthRule growthRule) {
+    if (restsLeft(today, dailyLimit) <= 0) throw new BusinessException(ErrorCode.REST_DAILY_LIMIT);
+    StatBlock max = stats(growthRule);
+    if (hp >= max.maxHp() && mp >= max.maxMp()) {
+      throw new BusinessException(ErrorCode.REST_NOT_NEEDED);
+    }
+    spendEnergy(energyCost, now, energyRule);
+    this.hp = max.maxHp();
+    this.mp = max.maxMp();
+    this.restCount = today.equals(restDate) ? restCount + 1 : 1;
+    this.restDate = today;
   }
 
   /**
