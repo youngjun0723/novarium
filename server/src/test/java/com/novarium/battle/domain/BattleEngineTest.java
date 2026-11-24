@@ -319,6 +319,26 @@ class BattleEngineTest {
     }
 
     @Test
+    void 효과가_없으면_턴을_쓰지_않고_거절한다() {
+      // HP 가득, MP는 줄었지만 HP 물약 → 효과 없음. MP 물약이면 효과 있음
+      BattleUnit full =
+          BattleUnit.student(
+              "루미", FROST, new StatBlock(60, 20, 10, 10, 6, 20), 60, 5, List.of(FIRE_1));
+      BattleState s = battle(List.of(full), List.of(monster(1)));
+      ENGINE.start(s, new ScriptedRandom(0, 0));
+      int turn = s.turn();
+
+      assertRejected(
+          () -> ENGINE.command(s, 0, new UseItem("HP_POTION", 50, 0, 0), new ScriptedRandom()),
+          ErrorCode.ITEM_NO_EFFECT);
+      assertThat(s.turn()).isEqualTo(turn);
+      assertThat(s.actorId()).isZero();
+
+      ENGINE.command(s, 0, new UseItem("MP_POTION", 0, 20, 0), new ScriptedRandom());
+      assertThat(s.unit(0).mp()).isEqualTo(20);
+    }
+
+    @Test
     void 적에게는_쓸_수_없다() {
       BattleState s = battle(List.of(student(20)), List.of(monster(1)));
       ENGINE.start(s, new ScriptedRandom(0, 0));

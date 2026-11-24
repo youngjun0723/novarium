@@ -3,6 +3,8 @@ package com.novarium.student.service;
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.DataIntegrity;
 import com.novarium.common.exception.ErrorCode;
+import com.novarium.item.domain.Item;
+import com.novarium.item.repository.ItemRepository;
 import com.novarium.student.config.GrowthBalance;
 import com.novarium.student.config.StudentBalance;
 import com.novarium.student.domain.EnergyRule;
@@ -31,17 +33,20 @@ public class StudentService {
   private final GrowthRule growthRule;
 
   private final Clock clock;
+  private final ItemRepository itemRepository;
 
   public StudentService(
       StudentRepository studentRepository,
       StudentBalance balance,
       GrowthBalance growth,
-      Clock clock) {
+      Clock clock,
+      ItemRepository itemRepository) {
     this.studentRepository = studentRepository;
     this.balance = balance;
     this.growth = growth;
     this.growthRule = growth.rule();
     this.clock = clock;
+    this.itemRepository = itemRepository;
   }
 
   @Transactional
@@ -108,6 +113,13 @@ public class StudentService {
         student.getCredits(),
         student.getHp(),
         student.getMp(),
-        student.stats(growthRule));
+        student.stats(growthRule, staffMag(student)),
+        student.getStaffItemCode());
+  }
+
+  /** 장착한 지팡이의 마력 (없으면 0) */
+  private int staffMag(Student student) {
+    String code = student.getStaffItemCode();
+    return code == null ? 0 : itemRepository.findById(code).map(Item::getMagBonus).orElse(0);
   }
 }

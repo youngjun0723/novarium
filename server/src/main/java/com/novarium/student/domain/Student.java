@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Version;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -83,6 +84,10 @@ public class Student {
 
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
+
+  /** 장착한 지팡이 (M7-2). 조건 확인은 EquipmentService가 아이템 데이터로 한다 */
+  @Column(name = "staff_item_code")
+  private String staffItemCode;
 
   private Student(
       Long accountId,
@@ -165,8 +170,22 @@ public class Student {
     this.mp = stats.maxMp();
   }
 
+  /** 맨손 능력치. HP·MP 최대치 계산용 (지팡이는 마력만 더하므로 최대치에 영향 없음) */
   public StatBlock stats(GrowthRule rule) {
     return rule.stats(level, mainElement, 0);
+  }
+
+  /** 장착한 지팡이의 마력까지 더한 능력치 (화면·전투용) */
+  public StatBlock stats(GrowthRule rule, int staffMag) {
+    return rule.stats(level, mainElement, staffMag);
+  }
+
+  public void equipStaff(String itemCode) {
+    this.staffItemCode = Objects.requireNonNull(itemCode);
+  }
+
+  public void unequipStaff() {
+    this.staffItemCode = null;
   }
 
   /**

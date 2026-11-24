@@ -63,6 +63,13 @@ public enum ErrorCode {
   NOT_ENOUGH_STARDUST(HttpStatus.BAD_REQUEST, "별가루가 부족합니다"),
   INVENTORY_FULL(HttpStatus.BAD_REQUEST, "가방에 더 넣을 수 없습니다 (아이템당 999개)"),
 
+  // 장비·소모품
+  ITEM_NOT_OWNED(HttpStatus.BAD_REQUEST, "가지고 있지 않은 아이템입니다"),
+  ITEM_NOT_EQUIPPABLE(HttpStatus.BAD_REQUEST, "장착할 수 없는 아이템입니다"),
+  EQUIP_REQUIREMENT(HttpStatus.BAD_REQUEST, "아직 장착할 수 없습니다"),
+  ITEM_NOT_USABLE(HttpStatus.BAD_REQUEST, "쓸 수 없는 아이템입니다"),
+  ITEM_NO_EFFECT(HttpStatus.BAD_REQUEST, "지금 써도 효과가 없습니다"),
+
   // 진급 시험
   EXAM_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "아직 진급 시험을 볼 수 없습니다"),
 
@@ -70,7 +77,6 @@ public enum ErrorCode {
   BATTLE_NOT_FOUND(HttpStatus.NOT_FOUND, "진행 중인 전투가 없습니다"),
   BATTLE_TURN_MISMATCH(HttpStatus.CONFLICT, "이미 처리된 명령입니다. 전투 상태를 다시 불러와 주세요"),
   BATTLE_ALREADY_ONGOING(HttpStatus.CONFLICT, "이미 진행 중인 전투가 있습니다"),
-  BATTLE_ITEM_UNAVAILABLE(HttpStatus.BAD_REQUEST, "아직 전투 중에 아이템을 쓸 수 없습니다"),
   BATTLE_NOT_ONGOING(HttpStatus.CONFLICT, "이미 끝난 전투입니다"),
   BATTLE_NOT_YOUR_TURN(HttpStatus.BAD_REQUEST, "지금은 그 유닛의 차례가 아닙니다"),
   BATTLE_INVALID_TARGET(HttpStatus.BAD_REQUEST, "그 대상에게는 할 수 없습니다"),

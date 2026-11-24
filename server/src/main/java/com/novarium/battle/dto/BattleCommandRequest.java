@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 /**
  * 명령 (docs/04 전투 API). turn은 서버가 준 턴 번호 — 다르면 409라서 같은 명령이 두 번 와도 한 번만 반영된다.
  *
- * @param itemCode ITEM일 때 (M7-2 전까지 ITEM은 거부)
+ * @param itemCode ITEM일 때 (소모품, 가방에서 1개 쓴다)
  * @param target 대상 유닛 id. 전체 마법·대기·도망은 없어도 된다
  */
 public record BattleCommandRequest(
@@ -37,8 +37,8 @@ public record BattleCommandRequest(
         if (spellCode == null) throw new BusinessException(ErrorCode.BATTLE_UNKNOWN_SPELL);
         yield new BattleAction.CastSpell(spellCode, target);
       }
-      // 인벤토리 사용·물약 효과 데이터는 M7-2에서
-      case ITEM -> throw new BusinessException(ErrorCode.BATTLE_ITEM_UNAVAILABLE);
+      // 회복량은 서버의 아이템 데이터로 채워야 해서 BattleService가 만든다 (M7-2)
+      case ITEM -> throw new BusinessException(ErrorCode.ITEM_NOT_USABLE);
       case WAIT -> new BattleAction.Wait();
       case FLEE -> new BattleAction.Flee();
     };

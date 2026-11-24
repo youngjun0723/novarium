@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M7 상점 · 아이템 · 생활
-- **다음 작업**: M7-2 장비·소모품 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **다음 작업**: M7-3 상점 UI & 온실 쉼터 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -124,6 +124,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
+
+- 2026-11-24 — [M7-2] 장비·소모품: Flyway V10(student.staff_item_code FK item), Student.equipStaff·stats(rule, staffMag)(학생 정보·전투 능력치에 지팡이 마력), inventory 패키지 EquipmentService·EquipmentController(PUT /students/me/equipment {itemCode|null}: 지팡이·보유·레벨·학년 확인, 장착해도 가방에 남음 / POST /inventory/{code}/use: 학생에게 물약, 원자적 차감, 가득이면 ITEM_NO_EFFECT, 전투 중이면 409), 전투 ITEM 명령(서버 아이템 데이터로 회복량, 같은 트랜잭션 1개 차감, 엔진이 효과 없으면 ITEM_NO_EFFECT로 거절 → 차감 롤백). 테스트 9건 추가(총 334): 장착·해제·마력 반영, 레벨·학년·종류 거절, 전투 밖 물약(효과 없음·회복·없음·종류), 전투 중 물약(회복·차감·턴), 쓸 수 없는/없는 아이템은 턴 그대로, 전투 중 전투 밖 사용 409·가득 찬 대상 차감 롤백, 엔진 효과 없음 거절. 차감 줄 제거 뮤테이션으로 3건 실패 확인. 리뷰 반영: 전투 진행 중 전투 밖 물약이 전투 종료 때 덮어써져 사라짐 → 409, 전투에서 가득 찬 대상에게 물약 소모 → 거절, toAction ITEM 500 → 400, 없는 코드 장착은 ITEM_NOT_EQUIPPABLE, import. 클라이언트(전투 아이템 메뉴·가방 화면)는 M7-3과 함께. 다음: M7-3
 
 - 2026-11-24 — [M7-1] 아이템·상점·인벤토리: Flyway V9(item 6종·shop 3곳·shop_item 시드, effect_json 대신 효과 컬럼·CHECK, inventory·mission_reward_item·monster_drop에 item FK), item 패키지(Item·ItemType·ItemRepository — shop·inventory가 함께 쓰도록 분리해 순환 의존 방지), shop 패키지(GET /shops/{code}/items, POST /shops/{code}/purchase {itemCode, quantity 1~99}), GET /inventory(이름·종류 포함). 구매 = 별가루 조건부 UPDATE(stardust >= cost, version +1) → 인벤토리 upsert(INSERT … ON DUPLICATE KEY UPDATE, 상한은 DB CHECK가 판정) 한 트랜잭션. 드랍·보상 addAll도 upsert로(동시 첫 획득 PK 충돌 제거). 테스트 14건 추가(총 326): 시드 ↔ 문서 대조, 목록·구매·인벤토리, 잔액 부족 롤백, 진열 안 된 물건·수량·가득 찬 가방, 동시 구매 2건(잔액 초과 → 한 번만 성공·20 남음 / 같은 새 물건 → 둘 다 반영 / 상한 초과 → 한쪽 INVENTORY_FULL·돈 그대로). 조건부 차감 조건 제거 뮤테이션으로 2건 실패 확인. 겪은 문제: H2가 VALUES 안 LEAST(?, ?) 타입 추론 실패 → 처음 값은 Java에서 계산. 리뷰 반영: 동시 구매로 상한 넘으면 돈만 빠지던 문제 → 구매는 자르지 않는 upsert + CHECK 위반을 INVENTORY_FULL로, 상한을 파라미터로, 상점·인벤토리 목록 N+1 제거. 다음: M7-2
 

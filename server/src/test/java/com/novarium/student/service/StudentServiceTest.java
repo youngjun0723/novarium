@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.ErrorCode;
+import com.novarium.item.repository.ItemRepository;
 import com.novarium.student.config.GrowthBalance;
 import com.novarium.student.config.StudentBalance;
 import com.novarium.student.domain.Appearance;
@@ -55,13 +56,15 @@ class StudentServiceTest {
           3);
 
   @Mock StudentRepository studentRepository;
+  @Mock ItemRepository itemRepository;
 
   StudentService service;
 
   @BeforeEach
   void setUp() {
     service =
-        new StudentService(studentRepository, BALANCE, GROWTH, Clock.fixed(NOW, ZoneOffset.UTC));
+        new StudentService(
+            studentRepository, BALANCE, GROWTH, Clock.fixed(NOW, ZoneOffset.UTC), itemRepository);
   }
 
   CreateStudentRequest request(Element element) {

@@ -94,6 +94,10 @@ public final class BattleEngine {
       }
       case UseItem i -> {
         BattleUnit target = aliveUnit(s, i.target(), Side.ALLY);
+        // 회복할 게 없으면 물약·턴을 쓰지 않는다 (전투 밖 사용과 같은 규칙, 검사 후 변경)
+        boolean hpHelps = i.hp() > 0 && target.hp() < target.stats().maxHp();
+        boolean mpHelps = i.mp() > 0 && target.mp() < target.stats().maxMp();
+        if (!hpHelps && !mpHelps) throw new BusinessException(ErrorCode.ITEM_NO_EFFECT);
         endTurn(actor, 0);
         events.add(
             new ItemUsed(

@@ -198,7 +198,7 @@ class BattleControllerTest {
   }
 
   @Test
-  void 아이템_명령은_인벤토리_사용이_생기기_전까지_400() throws Exception {
+  void 가방에_없는_아이템은_전투에서_쓸_수_없다() throws Exception {
     String token = newStudent();
     long battle = id(body(start(token)));
 
@@ -207,7 +207,7 @@ class BattleControllerTest {
             battle,
             "{\"turn\":0,\"actor\":0,\"action\":\"ITEM\",\"itemCode\":\"HP_POTION\",\"target\":0}")
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("BATTLE_ITEM_UNAVAILABLE"));
+        .andExpect(jsonPath("$.code").value("NOT_ENOUGH_ITEMS"));
   }
 
   @Test

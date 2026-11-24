@@ -1,6 +1,7 @@
 package com.novarium.battle.service;
 
 import com.novarium.battle.domain.Battle;
+import com.novarium.battle.domain.BattleAction;
 import com.novarium.battle.domain.BattleEngine;
 import com.novarium.battle.domain.BattleEvent;
 import com.novarium.battle.domain.BattleState;
@@ -26,6 +27,9 @@ import com.novarium.common.exception.ErrorCode;
 import com.novarium.common.random.RandomProvider;
 import com.novarium.common.random.SeededRandom;
 import com.novarium.inventory.service.InventoryService;
+import com.novarium.item.domain.Item;
+import com.novarium.item.domain.ItemType;
+import com.novarium.item.repository.ItemRepository;
 import com.novarium.magic.service.SpellBook;
 import com.novarium.student.config.GrowthBalance;
 import com.novarium.student.config.StudentBalance;
@@ -69,6 +73,7 @@ public class BattleService {
   private final Clock clock;
   private final ApplicationEventPublisher publisher;
   private final PetCompanions petCompanions;
+  private final ItemRepository itemRepository;
 
   public BattleService(
       StudentRepository studentRepository,
@@ -85,7 +90,8 @@ public class BattleService {
       GrowthBalance growthBalance,
       Clock clock,
       ApplicationEventPublisher publisher,
-      PetCompanions petCompanions) {
+      PetCompanions petCompanions,
+      ItemRepository itemRepository) {
     this.studentRepository = studentRepository;
     this.battleRepository = battleRepository;
     this.encounterRepository = encounterRepository;
@@ -101,6 +107,7 @@ public class BattleService {
     this.clock = clock;
     this.publisher = publisher;
     this.petCompanions = petCompanions;
+    this.itemRepository = itemRepository;
   }
 
   /**
@@ -233,7 +240,11 @@ public class BattleService {
 
     BattleState state = codec.read(battle.getStateJson());
     SeededRandom rnd = new SeededRandom(battle.getRngState());
-    List<BattleEvent> events = engine.command(state, request.actor(), request.toAction(), rnd);
+    BattleAction action =
+        request.action() == BattleCommandRequest.ActionType.ITEM
+            ? itemAction(student, request)
+            : request.toAction();
+    List<BattleEvent> events = engine.command(state, request.actor(), action, rnd);
 
     battle.record(codec.write(state), rnd.state(), state.turn(), state.status(), clock.instant());
     // 전투 행(@Version)을 먼저 flush: 같은 턴 명령이 동시에 와도 보상(인벤토리 INSERT)보다 먼저 버전 충돌로 걸러져
@@ -304,6 +315,24 @@ public class BattleService {
     }
   }
 
+  /**
+   * 전투 중 소모품 (docs/03 §2.3): 회복량은 서버의 아이템 데이터로 채우고, 같은 트랜잭션에서 1개 차감한다. 엔진이 명령을 거절하면(차례 아님 등) 차감도 함께
+   * 롤백된다.
+   */
+  private BattleAction itemAction(Student student, BattleCommandRequest request) {
+    if (request.target() == null) throw new BusinessException(ErrorCode.BATTLE_INVALID_TARGET);
+    Item item =
+        request.itemCode() == null
+            ? null
+            : itemRepository.findById(request.itemCode()).orElse(null);
+    if (item == null || item.getType() != ItemType.CONSUMABLE) {
+      throw new BusinessException(ErrorCode.ITEM_NOT_USABLE);
+    }
+    inventoryService.remove(student.getId(), item.getCode(), 1);
+    return new BattleAction.UseItem(
+        item.getCode(), item.getHealHp(), item.getHealMp(), request.target());
+  }
+
   private Student student(Long accountId) {
     return studentRepository
         .findByAccountId(accountId)
@@ -311,7 +340,11 @@ public class BattleService {
   }
 
   private BattleUnit studentUnit(Student s) {
-    StatBlock stats = s.stats(growthRule);
+    // 장착한 지팡이의 마력까지 (M7-2). HP·MP 최대치는 지팡이와 무관
+    String staff = s.getStaffItemCode();
+    int staffMag =
+        staff == null ? 0 : itemRepository.findById(staff).map(Item::getMagBonus).orElse(0);
+    StatBlock stats = s.stats(growthRule, staffMag);
     return BattleUnit.student(
         s.getName(),
         s.getMainElement(),
