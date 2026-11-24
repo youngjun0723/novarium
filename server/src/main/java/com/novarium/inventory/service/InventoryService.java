@@ -1,5 +1,7 @@
 package com.novarium.inventory.service;
 
+import com.novarium.common.exception.BusinessException;
+import com.novarium.common.exception.ErrorCode;
 import com.novarium.inventory.domain.InventoryItem;
 import com.novarium.inventory.repository.InventoryRepository;
 import java.util.List;
@@ -17,6 +19,23 @@ public class InventoryService {
 
   public InventoryService(InventoryRepository inventoryRepository) {
     this.inventoryRepository = inventoryRepository;
+  }
+
+  /**
+   * 아이템을 쓴다 (펫 먹이 등). 부르는 쪽 트랜잭션에 참여 — 펫 상태 변경이 실패하면 차감도 롤백된다. 없거나 모자라면 400 NOT_ENOUGH_ITEMS.
+   *
+   * @return 남은 개수
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public int remove(Long studentId, String itemCode, int amount) {
+    if (amount < 1) throw new IllegalArgumentException("1개 이상 써야 합니다");
+    // 조건부 UPDATE로 원자적으로 차감 (동시에 두 펫에게 먹여도 마지막 1개를 두 번 쓰지 못한다)
+    if (inventoryRepository.decrement(studentId, itemCode, amount) == 0) {
+      int have = inventoryRepository.quantityOf(studentId, itemCode).orElse(0);
+      throw new BusinessException(
+          ErrorCode.NOT_ENOUGH_ITEMS, Map.of("itemCode", itemCode, "quantity", have));
+    }
+    return inventoryRepository.quantityOf(studentId, itemCode).orElseThrow();
   }
 
   /**

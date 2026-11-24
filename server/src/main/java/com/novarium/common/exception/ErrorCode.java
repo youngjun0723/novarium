@@ -44,6 +44,18 @@ public enum ErrorCode {
   MISSION_ALREADY_COMPLETED(HttpStatus.CONFLICT, "이미 보상을 받은 미션입니다"),
   NPC_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 NPC입니다"),
 
+  // 펫
+  PET_NOT_FOUND(HttpStatus.NOT_FOUND, "펫을 찾을 수 없습니다"),
+  PET_LIMIT(HttpStatus.CONFLICT, "더 이상 펫을 받을 수 없습니다"),
+  PET_SPECIES_OWNED(HttpStatus.CONFLICT, "이미 같은 종의 펫이 있습니다"),
+  PET_NOT_HATCHED(HttpStatus.BAD_REQUEST, "아직 알입니다. 먼저 부화시켜 주세요"),
+  PET_ALREADY_HATCHED(HttpStatus.CONFLICT, "이미 부화했습니다"),
+  PET_NOT_READY(HttpStatus.BAD_REQUEST, "아직 부화할 때가 아닙니다"),
+  PET_FULL(HttpStatus.BAD_REQUEST, "배가 불러서 더 먹지 않습니다"),
+  PET_TOO_HUNGRY(HttpStatus.BAD_REQUEST, "배가 고파서 훈련할 수 없습니다. 먼저 먹이를 주세요"),
+  PET_DAILY_LIMIT(HttpStatus.BAD_REQUEST, "오늘은 더 쓰다듬을 수 없습니다"),
+  NOT_ENOUGH_ITEMS(HttpStatus.BAD_REQUEST, "아이템이 부족합니다"),
+
   // 진급 시험
   EXAM_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "아직 진급 시험을 볼 수 없습니다"),
 

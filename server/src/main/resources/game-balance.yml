@@ -50,3 +50,35 @@ balance:
     main-element-bonus: 1           # 주 원소 마법 (C 제외)
     min-time: 3s                    # 이보다 빠르면 거부
     max-time: 60s                   # 이보다 늦으면 만료
+  # 펫 (docs/03-시스템설계.md §6). 상한은 V8 마이그레이션의 CHECK와 같아야 한다
+  pet:
+    hatch-delay: 10m             # 알을 받고 이만큼 지나면 부화 가능
+    max-pets: 2                  # 학생당 (종마다 1마리)
+    max-hunger: 100
+    hunger-interval: 1h          # 1시간에
+    hunger-decay: 5              #   배고픔 -5 (부화한 뒤부터)
+    min-hunger: 20               # 이보다 낮으면 훈련 불가
+    feed-hunger: 30              # 먹이 1개
+    feed-affection: 2
+    max-affection: 100
+    daily-pats: 10               # 쓰다듬기 하루 횟수
+    pat-affection: 1
+    day-reset-hour: 4            # '하루'는 04시에 바뀐다 (일일 퀘스트와 같음)
+    zone: Asia/Seoul
+    train-energy: 10             # 학생 기력
+    train-gain-min: 2
+    train-gain-max: 5
+    specialty-bonus: 1           # 펫 원소 특기 능력치 (피코 STR, 모찌 AGI)
+    train-fail-pct: 10
+    train-fail-pct-high-affection: 5
+    high-affection: 50
+    adult-stat-sum: 60           # BABY → ADULT: str+agi+mag ≥ 60
+    adult-affection: 50          #   그리고 애정 ≥ 50
+    max-stat: 999
+    # 전투 능력치 변환 (§6.2): maxHp = hp-base + level×hp-per-level + str, atk = atk-base + level + str/2 ...
+    hp-base: 40
+    hp-per-level: 6
+    atk-base: 5
+    mag-base: 5
+    def-base: 4
+    spd-base: 8
