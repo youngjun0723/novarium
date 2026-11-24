@@ -3,6 +3,7 @@ package com.novarium.pet.controller;
 import com.novarium.common.security.CurrentAccountId;
 import com.novarium.pet.dto.PetDtos.AdoptRequest;
 import com.novarium.pet.dto.PetDtos.CareResponse;
+import com.novarium.pet.dto.PetDtos.PartyRequest;
 import com.novarium.pet.dto.PetDtos.PetResponse;
 import com.novarium.pet.dto.PetDtos.TrainRequest;
 import com.novarium.pet.dto.PetDtos.TrainResponse;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -39,6 +41,13 @@ public class PetController {
   public PetResponse adopt(
       @CurrentAccountId Long accountId, @Valid @RequestBody AdoptRequest request) {
     return petService.adopt(accountId, request.species());
+  }
+
+  /** 전투 동행 편성: 보낸 목록으로 통째로 바꾼다 (최대 2마리) */
+  @PutMapping("/party")
+  public List<PetResponse> party(
+      @CurrentAccountId Long accountId, @Valid @RequestBody PartyRequest request) {
+    return petService.setParty(accountId, request.petIds());
   }
 
   @PostMapping("/{petId}/hatch")

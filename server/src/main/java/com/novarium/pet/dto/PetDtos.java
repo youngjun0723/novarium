@@ -9,6 +9,7 @@ import com.novarium.student.domain.Element;
 import com.novarium.student.domain.StatBlock;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import java.util.List;
 
 /** 펫 API 요청·응답 (docs/04 펫) */
 public final class PetDtos {
@@ -18,6 +19,9 @@ public final class PetDtos {
   public record AdoptRequest(@NotNull Species species) {}
 
   public record TrainRequest(@NotNull PetStat stat) {}
+
+  /** 전투에 데려갈 펫 (보낸 목록으로 통째로 바꾼다, 빈 목록 = 혼자) */
+  public record PartyRequest(@NotNull List<@NotNull Long> petIds) {}
 
   /**
    * @param hunger now 시점 계산값 (docs/04: hunger는 계산값)

@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M6 펫
-- **다음 작업**: M6-2 펫 전투 동행 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **다음 작업**: M6-3 돌봄소 화면 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -101,6 +101,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-24 | M_FIRST_LESSON 조건을 "출신 원소 1단계 습득" → "수업 1회"로 (사용자 결정) | 주 원소 1단계는 입학 때 이미 알아서 수락 즉시 완료되는 문제 |
 | 2026-11-24 | 미션 진행도는 수락 후 이벤트만 센다, 다른 원소 1단계는 먼저 배운 것 인정 (사용자 결정) | 통계 카운터 없이 단순. 이미 배운 마법을 다시 배울 수 없어서 예외 |
 | 2026-11-24 | 미션 집계는 도메인 이벤트(sealed GameEvent) + 동기 @EventListener(MANDATORY), AFTER_COMMIT 아님 | 전투·수업은 미션을 모름. 보상과 진행도가 함께 커밋·롤백 (비동기면 유실·중복 가능) |
+| 2026-11-24 | 진급 시험에도 파티 펫 동행, 펫 HP는 먹이로만 회복(가득) (사용자 결정) | 시험 몬스터는 혼자 버겁고 앞 미션이 펫 훈련. 쓰러진 펫이 HP 1에 갇히지 않게 |
+| 2026-11-24 | 전투 ↔ 펫 연결은 battle/service/PetCompanions (battle → pet 한 방향), 유닛 code = 종 | 순환 의존 없이, 종마다 1마리(UNIQUE)라 종으로 펫을 다시 찾음 |
 | 2026-11-24 | 펫 알은 돌봄소 무료 입양(종마다 1마리), 쓰다듬기 하루는 04:00 KST (사용자 결정) | 상점(M7) 전에도 미션 체인 진행, 일일 퀘스트와 같은 하루 기준 |
 | 2026-11-24 | 아이템 차감은 조건부 UPDATE(quantity >= n)로 원자적으로 | 읽고-빼고-쓰기는 동시 요청에 마지막 1개를 두 번 씀 (리뷰 반영). @Version 없이 DB가 직렬화 |
 | 2026-11-24 | 진급은 시험 승리가 아니라 M_EXAM 보고 때 (docs/03 §9.1), 시험 오케스트레이션은 별도 exam 패키지 | 미션 보상 흐름과 하나로. battle↔mission 순환 의존 없이 exam → battle·mission 한 방향 |
@@ -118,6 +120,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
+
+- 2026-11-24 — [M6-2] 펫 전투 동행: PUT /pets/party(보낸 목록으로 교체, 최대 2·중복 없음·부화한 내 펫만), battle/service/PetCompanions(파티 펫 → 아군 유닛: §6.2 변환, 종별 스킬 불꽃 할퀴기 15·서리 깃털 14·쿨타임 2·성체 ×1.5, 배고픔 20 미만은 그 전투만 빠짐 / 끝난 전투 → 펫 HP 저장·쓰러지면 1, 이기면 살아 있던 펫에 학생과 같은 경험치(보상 뒤 학생 레벨 상한)·애정 +1·성체 확인), 들판·시험 모두 동행(사용자 결정), 전투 응답 petLevelsGained, balance.pet에 max-party·skills·skill-cooldown·adult-skill-pct·battle-win-affection. 테스트 8건 추가(총 312): 편성 규칙 4종 거절, 동행 유닛·스킬, 배고픈 펫 제외, 시험 동행, 승리 → 펫 Lv2·애정·HP·petLevelsGained·실전 훈련 집계, 도메인(쓰러짐 → HP 1·보상 없음, 성체 스킬 위력, 먹이로 HP 회복). 파티 동행 제거 뮤테이션으로 2건 실패 확인. 리뷰 반영: 펫 HP 회복 길이 없음 → 먹이로 HP 가득(사용자 결정, 배·HP 모두 가득일 때만 PET_FULL), "펫과 함께 이김"은 살아 있는 펫만, 펫 동시 변경 409 재시도 문서화. 다음: M6-3
 
 - 2026-11-24 — [M6-1] 펫 API: GET /pets, POST /pets(돌봄소 무료 입양, 종마다 1마리), /pets/{id}/hatch·feed·pet·train. Flyway V8(pet: UNIQUE(student_id, species)·CHECK·version, pat_count/pat_date), pet 패키지(Species 피코·모찌 + 원소 특기, Pet 엔티티 규칙: 시간 기반 배고픔(1h -5, 알은 안 줄어듦, 이월), 부화 10분, 먹이 +30/+2, 쓰다듬기 하루 10회(04:00 KST), 훈련 +2~5·특기 +1·실패 10%/5%(RandomProvider), 성체 자동, 경험치는 학생 레벨 상한, 전투 능력치 변환), balance.pet yml(PetBalance → PetRule 검증), InventoryService.remove(조건부 UPDATE로 원자적 차감). 부화 → PetHatched → M_PET. 테스트 33건 추가(총 304): 도메인 15(경계값·04시 경계·확률·성장·변환), API 7(입양 규칙, 부화 시각·미션 연결, 먹이 없음 → 펫까지 롤백, 배부름 거절, 쓰다듬기 한도, 훈련 기력·배고픔 거절 시 기력 그대로, 남의 펫 404·401). PetHatched 발행 제거 뮤테이션으로 실패 확인. 시계를 크게 돌리면 JWT도 만료(같은 Clock) → 테스트에서 다시 로그인. 리뷰 반영: 먹이 이중 사용(읽고-쓰기 → 조건부 UPDATE), max-pets가 종 수보다 작으면 시작 실패, 배부를 때 먹이 거절(PET_FULL), import 정리. 다음: M6-2
 

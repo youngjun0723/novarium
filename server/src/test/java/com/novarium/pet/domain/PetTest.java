@@ -253,6 +253,51 @@ class PetTest {
     }
 
     @Test
+    void 이긴_전투에_살아_있었으면_경험치와_애정을_받고_남은_HP를_저장한다() {
+      Pet pet = hatched(Species.PIKO);
+      int levels = pet.endBattle(17, true, 20, 5, GROWTH, RULE);
+      assertThat(levels).as("Lv1→2는 20").isEqualTo(1);
+      assertThat(pet.getLevel()).isEqualTo(2);
+      assertThat(pet.getHp()).as("레벨이 오르면 가득").isEqualTo(pet.battleStats(RULE).maxHp());
+      assertThat(pet.getAffection()).isEqualTo(1);
+
+      assertThat(pet.endBattle(10, true, 5, 5, GROWTH, RULE)).isZero();
+      assertThat(pet.getHp()).isEqualTo(10);
+    }
+
+    @Test
+    void 쓰러진_펫은_경험치를_못_받고_HP_1로_깨어난다() {
+      Pet pet = hatched(Species.MOCHI);
+      assertThat(pet.endBattle(0, true, 100, 5, GROWTH, RULE)).isZero();
+      assertThat(pet.getExp()).isZero();
+      assertThat(pet.getAffection()).isZero();
+      assertThat(pet.getHp()).isEqualTo(1);
+
+      pet.endBattle(0, false, 0, 5, GROWTH, RULE); // 진 전투
+      assertThat(pet.getHp()).isEqualTo(1);
+    }
+
+    @Test
+    void 쓰러진_펫은_배가_불러도_먹이로_HP를_채울_수_있다() {
+      Pet pet = hatched(Species.PIKO);
+      Instant now = at(Duration.ofMinutes(20));
+      pet.endBattle(0, false, 0, 5, GROWTH, RULE);
+      assertThat(pet.getHp()).isEqualTo(1);
+      assertThat(pet.hungerAt(now, RULE)).as("배는 가득").isEqualTo(100);
+
+      pet.feed(now, RULE);
+      assertThat(pet.getHp()).isEqualTo(pet.battleStats(RULE).maxHp());
+      assertError(() -> pet.feed(now, RULE), ErrorCode.PET_FULL);
+    }
+
+    @Test
+    void 성체의_스킬_위력은_1_5배() {
+      assertThat(RULE.skillPower(Species.PIKO, PetStage.BABY)).isEqualTo(15);
+      assertThat(RULE.skillPower(Species.PIKO, PetStage.ADULT)).isEqualTo(22);
+      assertThat(RULE.skillPower(Species.MOCHI, PetStage.ADULT)).isEqualTo(21);
+    }
+
+    @Test
     void 전투_능력치_변환() {
       Pet pet = hatched(Species.PIKO);
       Instant now = at(Duration.ofHours(1));

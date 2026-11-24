@@ -136,18 +136,23 @@ public class Pet {
   }
 
   /**
-   * 먹이 1개 (재료 차감은 서비스가 같은 트랜잭션에서). 배고픔 +feedHunger, 애정 +feedAffection.
+   * 먹이 1개 (재료 차감은 서비스가 같은 트랜잭션에서). 배고픔 +feedHunger, 애정 +feedAffection, HP 가득.
    *
-   * <p>배가 가득 차 있으면 거절한다: 먹이만 버리고 애정을 쉽게 올리는 일을 막는다 (코드 리뷰 반영).
+   * <p>HP는 먹이로만 회복한다 (사용자 결정 2026-11-24: 쓰러진 펫이 HP 1에 갇히지 않게). 배도 부르고 HP도 가득이면 거절한다 — 먹이만 버리고 애정을
+   * 쉽게 올리는 일을 막는다.
    *
    * @return 이번에 성체가 됐으면 true
    */
   public boolean feed(Instant now, PetRule rule) {
     requireHatched();
-    if (hungerAt(now, rule) >= rule.maxHunger()) throw new BusinessException(ErrorCode.PET_FULL);
+    int maxHp = battleStats(rule).maxHp();
+    if (hungerAt(now, rule) >= rule.maxHunger() && hp >= maxHp) {
+      throw new BusinessException(ErrorCode.PET_FULL);
+    }
     settleHunger(now, rule);
     hunger = Math.min(rule.maxHunger(), hunger + rule.feedHunger());
     if (hunger >= rule.maxHunger()) hungerUpdatedAt = now;
+    hp = maxHp;
     addAffection(rule.feedAffection(), rule);
     return growIfReady(rule);
   }
@@ -218,6 +223,34 @@ public class Pet {
     }
     if (gained > 0) hp = battleStats(rule).maxHp();
     return gained;
+  }
+
+  /**
+   * 끝난 전투를 펫에 반영한다 (docs/03 §2.5). 쓰러졌으면(hpLeft 0) HP 1로 깨어나고 보상 없음. 이긴 전투에 살아 있었으면 학생과 같은 경험치(학생
+   * 레벨 상한)와 애정 +battleWinAffection.
+   *
+   * @param studentLevel 이번 전투 보상을 받은 뒤의 학생 레벨
+   * @return 오른 레벨 수
+   */
+  public int endBattle(
+      int hpLeft, boolean won, int exp, int studentLevel, GrowthRule growth, PetRule rule) {
+    int maxHp = battleStats(rule).maxHp();
+    hp = Math.clamp(hpLeft, 1, maxHp);
+    if (!won || hpLeft <= 0) return 0;
+    addAffection(rule.battleWinAffection(), rule);
+    int levels = gainExp(exp, studentLevel, growth, rule);
+    growIfReady(rule);
+    return levels;
+  }
+
+  /** 전투 동행 여부 (편성 검증은 서비스가) */
+  public void setInParty(boolean inParty) {
+    this.inParty = inParty;
+  }
+
+  /** 지금 전투에 나설 수 있는지: 부화했고 배고픔이 minHunger 이상 (docs/03 §6.1) */
+  public boolean canBattle(Instant now, PetRule rule) {
+    return isHatched() && hungerAt(now, rule) >= rule.minHunger();
   }
 
   /** 전투 능력치 변환 (docs/03 §6.2). MP 대신 스킬 쿨타임을 쓴다 */

@@ -35,6 +35,7 @@ import com.novarium.student.domain.Student;
 import com.novarium.student.repository.StudentRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +68,7 @@ public class BattleService {
   private final GrowthRule growthRule;
   private final Clock clock;
   private final ApplicationEventPublisher publisher;
+  private final PetCompanions petCompanions;
 
   public BattleService(
       StudentRepository studentRepository,
@@ -82,7 +84,8 @@ public class BattleService {
       StudentBalance studentBalance,
       GrowthBalance growthBalance,
       Clock clock,
-      ApplicationEventPublisher publisher) {
+      ApplicationEventPublisher publisher,
+      PetCompanions petCompanions) {
     this.studentRepository = studentRepository;
     this.battleRepository = battleRepository;
     this.encounterRepository = encounterRepository;
@@ -97,6 +100,7 @@ public class BattleService {
     this.growthRule = growthBalance.rule();
     this.clock = clock;
     this.publisher = publisher;
+    this.petCompanions = petCompanions;
   }
 
   /**
@@ -111,8 +115,7 @@ public class BattleService {
     Optional<Battle> ongoing = battleRepository.findByOngoingStudentId(student.getId());
     if (ongoing.isPresent()) {
       Battle b = ongoing.get();
-      return new StartResult(
-          BattleResponse.of(b, codec.read(b.getStateJson()), List.of(), null), false);
+      return new StartResult(BattleResponse.of(b, codec.read(b.getStateJson()), List.of()), false);
     }
 
     // 조우는 서버가 정한다: 클라이언트는 들판만 알린다
@@ -130,8 +133,7 @@ public class BattleService {
         .findByOngoingStudentId(student(accountId).getId())
         .filter(b -> b.getKind() == Battle.Kind.EXAM)
         .map(b ->
-            new StartResult(
-                BattleResponse.of(b, codec.read(b.getStateJson()), List.of(), null), false));
+            new StartResult(BattleResponse.of(b, codec.read(b.getStateJson()), List.of()), false));
   }
 
   /**
@@ -149,8 +151,7 @@ public class BattleService {
       if (b.getKind() != Battle.Kind.EXAM) {
         throw new BusinessException(ErrorCode.BATTLE_ALREADY_ONGOING);
       }
-      return new StartResult(
-          BattleResponse.of(b, codec.read(b.getStateJson()), List.of(), null), false);
+      return new StartResult(BattleResponse.of(b, codec.read(b.getStateJson()), List.of()), false);
     }
     Field home =
         Field.homeOf(student.getMainElement())
@@ -172,10 +173,14 @@ public class BattleService {
       boolean fleeable) {
     long seed = newSeed();
     SeededRandom rnd = new SeededRandom(seed);
-    BattleState state = BattleState.of(List.of(studentUnit(student)), enemies.apply(rnd), fleeable);
+    Instant now = clock.instant();
+    // 아군: 학생 + 파티 펫(배고프면 이번 전투만 빠짐). 들판·시험 모두 (사용자 결정 2026-11-24: 시험도 펫 동행)
+    List<BattleUnit> allies = new ArrayList<>();
+    allies.add(studentUnit(student));
+    allies.addAll(petCompanions.party(student.getId(), now));
+    BattleState state = BattleState.of(allies, enemies.apply(rnd), fleeable);
     List<BattleEvent> events = engine.start(state, rnd);
 
-    Instant now = clock.instant();
     Battle battle = Battle.start(student.getId(), kind, field, seed, now);
     battle.record(codec.write(state), rnd.state(), state.turn(), state.status(), now);
     try {
@@ -187,8 +192,12 @@ public class BattleService {
       }
       throw e;
     }
-    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, battle, state);
-    return new StartResult(BattleResponse.of(battle, state, events, levels), true);
+    if (state.status() == Status.ONGOING) {
+      return new StartResult(BattleResponse.of(battle, state, events), true);
+    }
+    Outcome outcome = applyResult(student, battle, state);
+    return new StartResult(
+        BattleResponse.of(battle, state, events, outcome.levels(), outcome.petLevels()), true);
   }
 
   @Transactional(readOnly = true)
@@ -198,7 +207,7 @@ public class BattleService {
         battleRepository
             .findByOngoingStudentId(student.getId())
             .orElseThrow(() -> new BusinessException(ErrorCode.BATTLE_NOT_FOUND));
-    return BattleResponse.of(battle, codec.read(battle.getStateJson()), List.of(), null);
+    return BattleResponse.of(battle, codec.read(battle.getStateJson()), List.of());
   }
 
   /**
@@ -230,16 +239,28 @@ public class BattleService {
     // 전투 행(@Version)을 먼저 flush: 같은 턴 명령이 동시에 와도 보상(인벤토리 INSERT)보다 먼저 버전 충돌로 걸러져
     // 409 CONCURRENT_UPDATE가 된다 (늦게 걸리면 인벤토리 PK 중복으로 500)
     battleRepository.saveAndFlush(battle);
-    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, battle, state);
-    return BattleResponse.of(battle, state, events, levels);
+    if (state.status() == Status.ONGOING) return BattleResponse.of(battle, state, events);
+    Outcome outcome = applyResult(student, battle, state);
+    return BattleResponse.of(battle, state, events, outcome.levels(), outcome.petLevels());
   }
 
   /**
    * 끝난 전투를 학생에게 반영한다 (docs/03 §2.5). 이기면 처치·승리 이벤트를 발행한다 — 미션 진행도가 같은 트랜잭션에서 오른다.
    *
-   * @return 오른 레벨 수
+   * @return 학생·동행 펫이 오른 레벨 수
    */
-  private int applyResult(Student student, Battle battle, BattleState state) {
+  private Outcome applyResult(Student student, Battle battle, BattleState state) {
+    int levels = applyStudentResult(student, battle, state);
+    // 펫은 보상을 받은 뒤의 학생 레벨을 넘지 못한다 → 학생 다음에
+    Map<String, Integer> petLevels =
+        petCompanions.applyResult(student.getId(), state, student.getLevel());
+    return new Outcome(levels, petLevels);
+  }
+
+  /** 전투 결과로 오른 레벨 수 (학생, 동행 펫 종별) */
+  private record Outcome(int levels, Map<String, Integer> petLevels) {}
+
+  private int applyStudentResult(Student student, Battle battle, BattleState state) {
     BattleUnit me = state.student();
     return switch (state.status()) {
       case WON -> {
@@ -272,7 +293,8 @@ public class BattleService {
         // 시험 전투도 배경용으로 출신 들판을 저장하지만, 시험 몬스터 처치는 들판 처치로 세지 않는다 (field = null)
         Field field = battle.getKind() == Battle.Kind.EXAM ? null : battle.getField();
         publisher.publishEvent(new MonsterDefeated(student.getId(), unit.code(), field));
-      } else if (unit.kind() == BattleUnit.Kind.PET) {
+      } else if (unit.kind() == BattleUnit.Kind.PET && unit.isAlive()) {
+        // "펫과 함께 이김"은 끝까지 살아 있던 펫만 (쓰러진 펫은 경험치·애정도 못 받는다)
         withPet = true;
       }
     }

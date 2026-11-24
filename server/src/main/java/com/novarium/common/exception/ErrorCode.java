@@ -51,6 +51,7 @@ public enum ErrorCode {
   PET_NOT_HATCHED(HttpStatus.BAD_REQUEST, "아직 알입니다. 먼저 부화시켜 주세요"),
   PET_ALREADY_HATCHED(HttpStatus.CONFLICT, "이미 부화했습니다"),
   PET_NOT_READY(HttpStatus.BAD_REQUEST, "아직 부화할 때가 아닙니다"),
+  PET_PARTY_INVALID(HttpStatus.BAD_REQUEST, "파티는 서로 다른 부화한 펫 최대 2마리입니다"),
   PET_FULL(HttpStatus.BAD_REQUEST, "배가 불러서 더 먹지 않습니다"),
   PET_TOO_HUNGRY(HttpStatus.BAD_REQUEST, "배가 고파서 훈련할 수 없습니다. 먼저 먹이를 주세요"),
   PET_DAILY_LIMIT(HttpStatus.BAD_REQUEST, "오늘은 더 쓰다듬을 수 없습니다"),

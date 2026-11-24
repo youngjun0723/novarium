@@ -82,3 +82,11 @@ balance:
     mag-base: 5
     def-base: 4
     spd-base: 8
+    # 전투 동행 (§2.1, §6.4)
+    max-party: 2                 # 학생 1 + 펫 최대 2
+    skills:
+      PIKO:  { code: FLAME_CLAW,    power: 15 }   # 불꽃 할퀴기 (불)
+      MOCHI: { code: FROST_FEATHER, power: 14 }   # 서리 깃털 (서리)
+    skill-cooldown: 2            # 쓴 뒤 자기 차례 2번째에 다시
+    adult-skill-pct: 150         # 성체는 위력 ×1.5
+    battle-win-affection: 1      # 이긴 전투에 살아 있던 펫 애정 +1

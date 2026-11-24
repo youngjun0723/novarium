@@ -22,7 +22,10 @@ import com.novarium.student.domain.Student;
 import com.novarium.student.repository.StudentRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -147,6 +150,29 @@ public class PetService {
         result.gained(),
         result.grewUp(),
         student.energyAt(now, energyRule));
+  }
+
+  /**
+   * 전투 동행 편성 (docs/03 §6.4). 보낸 목록으로 통째로 바꾼다: 최대 maxParty마리, 중복 없이, 부화한 내 펫만. 남의 펫은 404.
+   *
+   * <p>진행 중인 전투에는 영향이 없다 (다음 전투부터).
+   */
+  @Transactional
+  public List<PetResponse> setParty(Long accountId, List<Long> petIds) {
+    Student student = student(accountId);
+    if (petIds.size() > rule.maxParty() || new HashSet<>(petIds).size() != petIds.size()) {
+      throw new BusinessException(ErrorCode.PET_PARTY_INVALID);
+    }
+    List<Pet> owned = petRepository.findByStudentIdOrderById(student.getId());
+    Set<Long> ownedIds = owned.stream().map(Pet::getId).collect(Collectors.toSet());
+    if (!ownedIds.containsAll(petIds)) throw new BusinessException(ErrorCode.PET_NOT_FOUND);
+    Instant now = clock.instant();
+    for (Pet pet : owned) {
+      boolean chosen = petIds.contains(pet.getId());
+      if (chosen && !pet.isHatched()) throw new BusinessException(ErrorCode.PET_NOT_HATCHED);
+      pet.setInParty(chosen);
+    }
+    return owned.stream().map(p -> PetResponse.of(p, now, rule)).toList();
   }
 
   private Pet pet(Student student, Long petId) {

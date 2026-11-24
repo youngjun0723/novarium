@@ -9,6 +9,7 @@ import com.novarium.battle.domain.Field;
 import com.novarium.battle.domain.Spell;
 import com.novarium.student.domain.Element;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 전투 화면에 필요한 상태 + 이번 요청에서 일어난 일(events, 순서대로 연출). 상태의 기준은 서버이고 클라이언트는 돌려받은 값만 그린다.
@@ -18,6 +19,7 @@ import java.util.List;
  * @param actorId 명령을 기다리는 아군 유닛 id. 끝났으면 null
  * @param rewards 승리했을 때만
  * @param levelsGained 승리로 오른 레벨 수 (끝났을 때만)
+ * @param petLevelsGained 동행 펫 종 → 오른 레벨 수 (끝났고 동행 펫이 있을 때만)
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record BattleResponse(
@@ -30,10 +32,20 @@ public record BattleResponse(
     List<UnitView> units,
     @JsonInclude(JsonInclude.Include.ALWAYS) List<EventView> events,
     BattleState.Rewards rewards,
-    Integer levelsGained) {
+    Integer levelsGained,
+    Map<String, Integer> petLevelsGained) {
+
+  /** 진행 중이거나 이어 받는 응답 (보상 결과 없음) */
+  public static BattleResponse of(Battle battle, BattleState state, List<BattleEvent> events) {
+    return of(battle, state, events, null, null);
+  }
 
   public static BattleResponse of(
-      Battle battle, BattleState state, List<BattleEvent> events, Integer levelsGained) {
+      Battle battle,
+      BattleState state,
+      List<BattleEvent> events,
+      Integer levelsGained,
+      Map<String, Integer> petLevelsGained) {
     return new BattleResponse(
         battle.getId(),
         battle.getField(),
@@ -44,7 +56,8 @@ public record BattleResponse(
         state.units().stream().map(UnitView::from).toList(),
         events.stream().map(EventView::from).toList(),
         state.rewards(),
-        levelsGained);
+        levelsGained,
+        petLevelsGained == null || petLevelsGained.isEmpty() ? null : petLevelsGained);
   }
 
   public record UnitView(

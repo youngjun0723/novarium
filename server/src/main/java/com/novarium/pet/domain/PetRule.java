@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -16,6 +17,9 @@ import java.util.Objects;
  * @param trainFailPct 훈련 실패 확률(%). 애정 highAffection 이상이면 trainFailPctHighAffection
  * @param adultStatSum BABY → ADULT: str+agi+mag 합 하한 (그리고 adultAffection 이상)
  * @param hpBase 전투 변환 (docs/03 §6.2): maxHp = hpBase + level×hpPerLevel + str
+ * @param maxParty 전투에 데려가는 펫 수 상한 (아군은 학생 1 + 펫 최대 2, BattleState.MAX_ALLIES)
+ * @param skills 종별 스킬 (§6.4). 쿨타임 skillCooldown, 성체는 위력 × adultSkillPct%
+ * @param battleWinAffection 이긴 전투에 살아 있던 펫의 애정 상승 (§6.1)
  */
 public record PetRule(
     Duration hatchDelay,
@@ -46,7 +50,12 @@ public record PetRule(
     int atkBase,
     int magBase,
     int defBase,
-    int spdBase) {
+    int spdBase,
+    int maxParty,
+    Map<Species, PetSkill> skills,
+    int skillCooldown,
+    int adultSkillPct,
+    int battleWinAffection) {
 
   /** V8 ck_pet_* 제약과 같은 상한 */
   public static final int DB_MAX_HUNGER = 100;
@@ -57,6 +66,10 @@ public record PetRule(
   public PetRule {
     Objects.requireNonNull(hatchDelay, "hatch-delay");
     Objects.requireNonNull(hungerInterval, "hunger-interval");
+    skills = Map.copyOf(Objects.requireNonNull(skills, "skills"));
+    for (Species s : Species.values()) {
+      if (!skills.containsKey(s)) throw new IllegalArgumentException("스킬이 없는 종: " + s);
+    }
     ZoneId.of(Objects.requireNonNull(zone, "zone"));
     boolean valid =
         !hatchDelay.isNegative()
@@ -90,7 +103,12 @@ public record PetRule(
             && adultStatSum >= 0
             && adultAffection <= maxAffection
             && maxStat >= 1
-            && maxStat <= DB_MAX_STAT;
+            && maxStat <= DB_MAX_STAT
+            && maxParty >= 0
+            && maxParty <= 2
+            && skillCooldown >= 0
+            && adultSkillPct >= 100
+            && battleWinAffection >= 0;
     if (!valid) throw new IllegalArgumentException("펫 수치가 올바르지 않습니다");
   }
 
@@ -125,7 +143,20 @@ public record PetRule(
         5,
         5,
         4,
-        8);
+        8,
+        2,
+        Map.of(
+            Species.PIKO, new PetSkill("FLAME_CLAW", 15),
+            Species.MOCHI, new PetSkill("FROST_FEATHER", 14)),
+        2,
+        150,
+        1);
+  }
+
+  /** 이 펫 단계의 스킬 위력 (성체는 adultSkillPct%, 내림) */
+  public int skillPower(Species species, PetStage stage) {
+    int power = skills.get(species).power();
+    return stage == PetStage.ADULT ? power * adultSkillPct / 100 : power;
   }
 
   /** now가 속한 '하루' (zone 기준 dayResetHour에 바뀜) */
