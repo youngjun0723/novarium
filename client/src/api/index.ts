@@ -9,6 +9,8 @@ import type {
   Field,
   LessonResult,
   LessonStart,
+  MissionInfo,
+  MissionReport,
   SpellInfo,
   Student,
   TokenResponse,
@@ -27,6 +29,11 @@ export type {
   Grade,
   LessonResult,
   LessonStart,
+  MissionInfo,
+  MissionReport,
+  MissionReward,
+  MissionStatus,
+  MissionType,
   SpellInfo,
   Student,
 } from './types';
@@ -107,5 +114,38 @@ export const magic = {
   /** 결과 제출: 정확도(0~1)만 보낸다. 시간은 서버가 잰다 */
   submitLesson(lessonId: number, accuracy: number): Promise<LessonResult> {
     return http.post<LessonResult>(`/api/v1/lessons/${lessonId}/result`, { accuracy });
+  },
+};
+
+export const missions = {
+  /** 메인 미션 7개 (체인 순서) + 상태·진행도·보상 */
+  list(): Promise<MissionInfo[]> {
+    return http.get<MissionInfo[]>('/api/v1/missions');
+  },
+
+  accept(code: string): Promise<MissionInfo> {
+    return http.post<MissionInfo>(`/api/v1/missions/${encodeURIComponent(code)}/accept`, undefined);
+  },
+
+  /** 보상은 서버가 정해 지급한다. 응답은 받은 뒤의 학생 수치 */
+  report(code: string): Promise<MissionReport> {
+    return http.post<MissionReport>(
+      `/api/v1/missions/${encodeURIComponent(code)}/report`,
+      undefined,
+    );
+  },
+};
+
+export const npcs = {
+  /** 대화했다고 기록한다 (대화형 미션 진행). 응답 본문 없음 */
+  async talk(code: string): Promise<void> {
+    await http.post(`/api/v1/npcs/${encodeURIComponent(code)}/talk`, undefined);
+  },
+};
+
+export const exams = {
+  /** 진급 시험 전투 시작. 진행 중 시험이 있으면 그것. 조건이 안 되면 400 EXAM_NOT_AVAILABLE(details.reason) */
+  start(): Promise<BattleResponse> {
+    return http.post<BattleResponse>('/api/v1/exams', undefined);
   },
 };

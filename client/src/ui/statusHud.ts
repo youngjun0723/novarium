@@ -1,6 +1,8 @@
 // 화면 위쪽의 내 정보 HUD (이름·별가루·기력) + 버튼. 학생 정보는 서버 값이 기준이다.
 import Phaser from 'phaser';
-import { ApiError, auth, students, type Student } from '../api';
+import { ApiError, auth, missions, students, type Student } from '../api';
+import { missionText } from '../data/missions';
+import { rewardText, STATUS_LABEL } from '../mission/offer';
 import type { TitleData } from '../scenes/TitleScene';
 import { Panel } from './overlay';
 
@@ -12,6 +14,8 @@ export class StatusHud {
   private loading = false;
   /** 씬을 떠난 뒤 늦게 도착한 응답이 다른 씬 위에서 화면을 바꾸지 않게 */
   private alive = true;
+  private missionPanel: Panel | null = null;
+  private reloadAfter = false;
   private readonly onLoaded: (student: Student) => void;
 
   constructor(scene: Phaser.Scene, onLoaded: (student: Student) => void) {
@@ -24,6 +28,7 @@ export class StatusHud {
 
     const buttons = new Panel(scene, 'hud-buttons');
     const row = buttons.add('div', { className: 'row' });
+    buttons.button('미션', () => void this.toggleMissions(), 'small', row);
     buttons.button('연습장', () => scene.scene.start('Practice'), 'small', row);
     buttons.button(
       '로그아웃',
@@ -34,6 +39,58 @@ export class StatusHud {
       'small',
       row,
     );
+  }
+
+  /** 메인 미션 목록 (서버 상태 그대로). 다시 누르면 닫는다 */
+  private async toggleMissions(): Promise<void> {
+    if (this.missionPanel) {
+      this.missionPanel.root.remove();
+      this.missionPanel = null;
+      return;
+    }
+    const panel = new Panel(this.scene, 'center mission-list');
+    this.missionPanel = panel;
+    panel.add('p', { className: 'sub', textContent: '메인 미션' });
+    const list = panel.add('ul');
+    const message = panel.message();
+    panel.button(
+      '닫기',
+      () => {
+        panel.root.remove();
+        if (this.missionPanel === panel) this.missionPanel = null;
+      },
+      'small',
+    );
+    try {
+      const all = await missions.list();
+      if (!this.alive || this.missionPanel !== panel) return;
+      for (const m of all) {
+        const text = missionText(m.code);
+        const item = panel.add('li', { className: `mission-${m.status.toLowerCase()}` }, list);
+        const locked = m.status === 'LOCKED';
+        panel.add('span', { textContent: `${m.seq}. ${locked ? '???' : text.title}` }, item);
+        panel.add(
+          'span',
+          {
+            className: 'dim',
+            textContent: locked
+              ? ` ${STATUS_LABEL[m.status]}`
+              : ` ${STATUS_LABEL[m.status]}${m.status === 'IN_PROGRESS' ? ` ${m.progress}/${m.count}` : ''}`,
+          },
+          item,
+        );
+        if (!locked && m.status !== 'COMPLETED') {
+          panel.add(
+            'div',
+            { className: 'dim', textContent: `${text.goal} — ${rewardText(m.reward)}` },
+            item,
+          );
+        }
+      }
+    } catch (error) {
+      if (!this.alive || this.missionPanel !== panel) return;
+      message.show(error instanceof ApiError ? error.message : '미션을 불러오지 못했습니다');
+    }
   }
 
   /** 씬 update에서 부른다. 1초마다 남은 시간을 다시 그리고, 회복 시각이 지나면 서버에 다시 묻는다 */
@@ -56,9 +113,17 @@ export class StatusHud {
     }
   }
 
+  /**
+   * 서버에서 학생을 다시 읽는다. 이미 읽는 중이면 끝난 뒤 한 번 더 읽는다
+   * (보상 직후의 요청이 그 전에 출발한 조회에 묻혀 옛 값이 남지 않게).
+   */
   async load(): Promise<void> {
-    if (this.loading) return;
+    if (this.loading) {
+      this.reloadAfter = true;
+      return;
+    }
     this.loading = true;
+    this.reloadAfter = false;
     try {
       const student = await students.me();
       if (!this.alive) return;
@@ -77,7 +142,14 @@ export class StatusHud {
       }
     } finally {
       this.loading = false;
+      if (this.reloadAfter && this.alive) void this.load();
     }
+  }
+
+  /** 미션 목록이 열려 있으면 닫는다 (NPC 미션 패널과 겹치지 않게, 옛 상태가 남지 않게) */
+  closeMissions(): void {
+    this.missionPanel?.root.remove();
+    this.missionPanel = null;
   }
 
   private render(s: Student): void {

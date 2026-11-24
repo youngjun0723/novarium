@@ -4,8 +4,8 @@
 
 ## 현재 상태
 
-- **현재 마일스톤**: M5 마법 수업 · 미션 · 진급
-- **다음 작업**: M5-5 미션 UI & 연습장 갱신 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **현재 마일스톤**: M6 펫
+- **다음 작업**: M6-1 펫 API (M5-2b 룬 서버 채점은 후속·선택으로 남김)
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -116,6 +116,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
+
+- 2026-11-24 — [M5-5] 미션 UI & 연습장: api(missions·npcs·exams, 미션 타입), data/missions.ts(7개 제목·목표·오리지널 대사), mission/offer.ts(대화 뒤 제안 우선순위 보고 → 수락 → 시험 → 진행, 대화형 미션 판정, 보상 문구, 시험 거절 안내), ui/missionTalk.ts(대화 기록 → 미션 패널: 수락·보고 결과(레벨업·진급)·진급 시험 시작·진행 상황, 보고 후 다음 미션 이어서), WorldScene 모든 NPC 대화 끝에 연결(미션 없으면 수호관은 강의실 안내), HUD "미션" 목록(잠긴 것 ???), 연습장은 magic.spells()의 배운 마법만(안 배운 것 흐리게·무시). Vitest 9건 추가(총 150). 실서버 확인: 새 서리 학생 → 미션 목록 → 학교장 대화 → 입학 인사 수락 즉시 보고 → 학점·물약 → 첫 수업 제안·수락 → 수업 1회 → 보고 → Lv2·HUD 갱신 → 들판 정찰 제안, 연습장 FROST_1만 시전·FIRE_1 무시·재입장 정상, 시험 패널 Lv1 거절 안내, 도르칸은 강의실 안내, 콘솔 오류는 의도한 400뿐. 발견·수정: 보고 → 결과 때 이전 패널이 남던 버그, 연습장 안내 한글을 캔버스에 그려 뭉개짐(→ HTML 오버레이, 제목도 영어로). 리뷰 반영: 연습장 재입장 시 버튼 배열, 보고·결과 패널 닫기 버튼(실패 시 갇힘), HUD 동시 조회 중 갱신 누락(끝난 뒤 다시 읽기), 대화 뒤 응답 대기 "…" + 8초 타임아웃, 대화형 미션 재시도 시 수락 건너뜀, 시험 시작 시 학생 없음 처리, NPC 대화 시작 시 미션 목록 닫기. /security-scan(마일스톤 끝): B(78), 시크릿 100, 지적은 모두 에이전트 설정 프롬프트 방어 항목(이전과 동일, 조치 안 함). **M5 완료.** 다음: M6-1
 
 - 2026-11-24 — [M5-4] 진급 시험: POST /exams(본문 없음, 201 새 시험 / 200 진행 중 시험). exam 패키지(ExamEligibility 순수 규칙 YEAR·LEVEL·MISSION·PASSED → 400 EXAM_NOT_AVAILABLE, ExamService가 조건 확인 → BattleService.startExam을 한 트랜잭션으로). 출신 마을 들판의 시험 몬스터(CINDER_GOLEM·GLACIER_BEAR) 단독·도망 불가, kind=EXAM. 이기면 ExamPassed 발행 → M_EXAM 보고 가능 → 보고 때 2학년·학점 5·상한 해제(쌓인 경험치 즉시 레벨업). BattleService 시작 로직을 open()으로 공통화, MonsterRepository.findByFieldAndExamTrue, MissionService.status. 테스트 14건 추가(총 283): 조건별 거절, 불·서리 시험 몬스터, 이어하기 200, 도망 400, 들판 전투 중 409, 승리 → PASSED → 보고 → 2학년 Lv11 → YEAR, 패배 후 재도전, 시험 처치는 들판 정찰 미집계, 진행 중 시험은 조건 무관하게 이어감. ExamPassed 발행을 지우는 뮤테이션으로 실패 확인. 리뷰 반영: 시험 처치는 field=null로 발행(이벤트 계약 일치), 진행 중 시험을 조건 확인보다 먼저, 동시 시작 409 문서화, 낡은 주석. 남은 것: 시험 진입 화면은 M5-5(학교장 대화). 다음: M5-5
 

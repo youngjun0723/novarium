@@ -11,6 +11,8 @@ export const SPELL_NAMES: Readonly<Record<string, string>> = {
 export const ITEM_NAMES: Readonly<Record<string, string>> = {
   HP_POTION: '체력 물약',
   MP_POTION: '마력 물약',
+  STAFF_APPRENTICE: '견습 지팡이',
+  PET_FOOD: '펫 먹이',
 };
 
 export const spellName = (code: string): string => SPELL_NAMES[code] ?? code;

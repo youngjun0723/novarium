@@ -158,3 +158,41 @@ export interface LessonResult {
   learned: boolean;
   newlyLearned: boolean;
 }
+
+// ---- 미션 (server/.../mission/dto/MissionDtos) ----
+
+export type MissionStatus = 'LOCKED' | 'AVAILABLE' | 'IN_PROGRESS' | 'REPORTABLE' | 'COMPLETED';
+export type MissionType = 'TALK' | 'LESSON' | 'LEARN' | 'KILL' | 'WIN' | 'HATCH' | 'EXAM';
+
+export interface MissionReward {
+  exp: number;
+  stardust: number;
+  credits: number;
+  /** 2학년 진급 */
+  promote: boolean;
+  items: { itemCode: string; quantity: number }[];
+}
+
+export interface MissionInfo {
+  code: string;
+  seq: number;
+  /** 수락·보고하는 NPC (src/data/npcs.ts의 code) */
+  npcCode: string;
+  type: MissionType;
+  /** 조건 대상 (TALK이면 NPC 코드) */
+  target: string | null;
+  status: MissionStatus;
+  progress: number;
+  count: number;
+  reward: MissionReward;
+}
+
+export interface MissionReport {
+  mission: MissionInfo;
+  levelsGained: number;
+  level: number;
+  exp: number;
+  schoolYear: number;
+  stardust: number;
+  credits: number;
+}

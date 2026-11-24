@@ -9,6 +9,7 @@ import { PLAYER_HEIGHT, playerTexture } from '../gfx/playerTexture';
 import { SYMBOL_SIZE, symbolTexture } from '../gfx/symbolTexture';
 import { ensureTileset } from '../gfx/tileset';
 import { DialogBox } from '../ui/dialogBox';
+import { MissionTalk } from '../ui/missionTalk';
 import { Panel } from '../ui/overlay';
 import { StatusHud } from '../ui/statusHud';
 import { findTalkTarget } from '../world/interaction';
@@ -265,15 +266,48 @@ export class WorldScene extends Phaser.Scene {
     this.drawBubble(target.x, target.y - PLAYER_HEIGHT + 2);
     if (pressed) {
       const def = target.def;
-      const classroom = def.classroom;
-      this.dialog.open(
-        `${def.title} ${def.name}`,
-        def.lines,
-        classroom ? () => this.offerClassroom(def, classroom) : undefined,
-      );
+      this.dialog.open(`${def.title} ${def.name}`, def.lines, () => this.afterTalk(def));
       return true;
     }
     return false;
+  }
+
+  /**
+   * 대화가 끝나면 서버에 대화를 기록하고, 이 NPC의 미션(수락·보고·시험)을 제안한다.
+   * 제안할 미션이 없으면 수호관은 강의실 안내로. 고르는 동안은 움직이지 않는다.
+   */
+  private afterTalk(def: NpcDef): void {
+    const player = this.player;
+    if (!player) return;
+    this.leaving = true;
+    player.setVelocity(0, 0);
+    const generation = this.generation;
+    const alive = () => generation === this.generation && this.sys.isActive();
+    const release = () => {
+      if (alive()) this.leaving = false;
+    };
+    this.hud.closeMissions();
+    void new MissionTalk(this, def, {
+      done: release,
+      nothing: () => (def.classroom ? this.offerClassroom(def, def.classroom) : release()),
+      examStarted: (battle) => {
+        const student = this.student;
+        if (!student) {
+          release();
+          return;
+        }
+        const back: WorldData = { map: this.def.id, at: { x: player.x, y: player.y } };
+        const go = () => this.scene.start('Battle', { battle, back, student } satisfies BattleData);
+        const cam = this.cameras.main;
+        const focus = { x: player.x - cam.scrollX, y: player.y - 12 - cam.scrollY };
+        const transition = this.scene.get('Transition') as TransitionScene;
+        if (!transition.play(focus, go)) go();
+      },
+      studentChanged: () => void this.hud.load(),
+      authLost: () =>
+        this.scene.start('Title', { notice: '다시 로그인해 주세요' } satisfies TitleData),
+      alive,
+    }).start();
   }
 
   /** 수호관 대화가 끝나면 강의실로 갈지 묻는다. 고르는 동안은 움직이지 않는다 */
