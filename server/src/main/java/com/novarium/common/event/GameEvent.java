@@ -25,7 +25,7 @@ public sealed interface GameEvent {
   record SpellLearned(Long studentId, String spellCode, Element element, int tier)
       implements GameEvent {}
 
-  /** 이긴 전투에서 몬스터 한 마리를 쓰러뜨렸다 (마리마다 하나). field는 들판이 없는 전투(진급 시험 등)면 null */
+  /** 이긴 전투에서 몬스터 한 마리를 쓰러뜨렸다 (마리마다 하나). field는 들판 처치로 세지 않는 전투(진급 시험)면 null */
   record MonsterDefeated(Long studentId, String monsterCode, Field field) implements GameEvent {}
 
   /** 전투에서 이겼다 */
@@ -34,6 +34,6 @@ public sealed interface GameEvent {
   /** 펫 알이 부화했다 (발행은 M6 펫에서) */
   record PetHatched(Long studentId) implements GameEvent {}
 
-  /** 진급 시험을 통과했다 (발행은 M5-4 진급 시험에서) */
+  /** 진급 시험 전투에서 이겼다 (BattleService, kind = EXAM) */
   record ExamPassed(Long studentId) implements GameEvent {}
 }

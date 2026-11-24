@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M5 마법 수업 · 미션 · 진급
-- **다음 작업**: M5-4 진급 시험 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **다음 작업**: M5-5 미션 UI & 연습장 갱신 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -101,6 +101,7 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-24 | M_FIRST_LESSON 조건을 "출신 원소 1단계 습득" → "수업 1회"로 (사용자 결정) | 주 원소 1단계는 입학 때 이미 알아서 수락 즉시 완료되는 문제 |
 | 2026-11-24 | 미션 진행도는 수락 후 이벤트만 센다, 다른 원소 1단계는 먼저 배운 것 인정 (사용자 결정) | 통계 카운터 없이 단순. 이미 배운 마법을 다시 배울 수 없어서 예외 |
 | 2026-11-24 | 미션 집계는 도메인 이벤트(sealed GameEvent) + 동기 @EventListener(MANDATORY), AFTER_COMMIT 아님 | 전투·수업은 미션을 모름. 보상과 진행도가 함께 커밋·롤백 (비동기면 유실·중복 가능) |
+| 2026-11-24 | 진급은 시험 승리가 아니라 M_EXAM 보고 때 (docs/03 §9.1), 시험 오케스트레이션은 별도 exam 패키지 | 미션 보상 흐름과 하나로. battle↔mission 순환 의존 없이 exam → battle·mission 한 방향 |
 | 2026-11-24 | 미션 보상은 reward_json 대신 컬럼 + mission_reward_item 표, 미션 NPC는 MVP에서 모두 학교장 | CHECK·PK로 검증되고 시드 테스트로 대조. 돌봄소 NPC는 M6 |
 | 2026-11-23 | 몬스터 그림은 원소별 심볼 2배 (종별 그림은 후속) | MVP, 이름은 화면 아래 글자로 구분 |
 | 2026-11-23 | 수업 시간은 서버가 잰 시작~제출 간격, 클라이언트는 정확도만 (사용자 결정) | 시간 조작으로 S 불가. 정확도는 클라이언트 값이라는 위험은 문서에 명시, 서버 채점은 후속 |
@@ -115,6 +116,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
+
+- 2026-11-24 — [M5-4] 진급 시험: POST /exams(본문 없음, 201 새 시험 / 200 진행 중 시험). exam 패키지(ExamEligibility 순수 규칙 YEAR·LEVEL·MISSION·PASSED → 400 EXAM_NOT_AVAILABLE, ExamService가 조건 확인 → BattleService.startExam을 한 트랜잭션으로). 출신 마을 들판의 시험 몬스터(CINDER_GOLEM·GLACIER_BEAR) 단독·도망 불가, kind=EXAM. 이기면 ExamPassed 발행 → M_EXAM 보고 가능 → 보고 때 2학년·학점 5·상한 해제(쌓인 경험치 즉시 레벨업). BattleService 시작 로직을 open()으로 공통화, MonsterRepository.findByFieldAndExamTrue, MissionService.status. 테스트 14건 추가(총 283): 조건별 거절, 불·서리 시험 몬스터, 이어하기 200, 도망 400, 들판 전투 중 409, 승리 → PASSED → 보고 → 2학년 Lv11 → YEAR, 패배 후 재도전, 시험 처치는 들판 정찰 미집계, 진행 중 시험은 조건 무관하게 이어감. ExamPassed 발행을 지우는 뮤테이션으로 실패 확인. 리뷰 반영: 시험 처치는 field=null로 발행(이벤트 계약 일치), 진행 중 시험을 조건 확인보다 먼저, 동시 시작 409 문서화, 낡은 주석. 남은 것: 시험 진입 화면은 M5-5(학교장 대화). 다음: M5-5
 
 - 2026-11-24 — [M5-3] 미션 API: GET /missions(체인 상태 잠김·수락 가능·진행·보고 가능·완료 + 진행도·보상), POST /missions/{code}/accept·report, POST /npcs/{code}/talk(204). Flyway V7(mission 시드 7 + mission_reward_item + student_mission, version·CHECK), 도메인 이벤트 sealed GameEvent(NpcTalked·LessonFinished·SpellLearned·MonsterDefeated·BattleWon·PetHatched·ExamPassed) — 전투(이긴 전투)·수업·대화가 발행, MissionService.on이 같은 트랜잭션(@EventListener + MANDATORY)에서 진행도 집계. 보고 = 완료 행 먼저 flush(@Version) → 별가루·학점·아이템·진급·경험치(레벨업) 한 트랜잭션. Student.gainCredits, Field.homeOf, SpellBook.learnedDefinitions. 테스트 37건 추가(총 269): 체인 상태·진행도 상한·완료 규칙, 이벤트 판정(출신 들판·다른 원소 1단계·펫 동행), 시드 ↔ 문서 표 대조, API 흐름(수락 전 대화 미집계, 보상 한 번, 409/400/404, 수업 1회 → 레벨업, 이긴 전투 처치 집계·다른 들판 미집계, 수업으로 다른 원소 습득, 먼저 배운 경우 즉시 보고 가능, 진급 보고 2학년), 트랜잭션 밖 리스너 거부. 리스너 조건을 지우는 뮤테이션으로 3건 실패 확인. 기존 LessonControllerTest 60초 경계가 간헐 실패하던 원인(테스트 시계 나노초가 TIMESTAMP(6) 저장 때 반올림) → MutableClock을 마이크로초로 자름. 리뷰 반영: 들판 없는 전투 처치 NPE, 수락 시 미리 채우기를 target까지 확인, 학점 상한 상수 하나로. 남은 것: PetHatched(M6)·ExamPassed(M5-4) 발행 전까지 체인은 M_PET에서 멈춤, 동시 대화 요청은 409 가능(클라이언트가 무시). 다음: M5-4
 

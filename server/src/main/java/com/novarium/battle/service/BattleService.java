@@ -18,6 +18,7 @@ import com.novarium.battle.repository.EncounterRepository;
 import com.novarium.battle.repository.MonsterRepository;
 import com.novarium.battle.repository.SpellDefinitionRepository;
 import com.novarium.common.event.GameEvent.BattleWon;
+import com.novarium.common.event.GameEvent.ExamPassed;
 import com.novarium.common.event.GameEvent.MonsterDefeated;
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.DataIntegrity;
@@ -38,9 +39,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -112,14 +115,68 @@ public class BattleService {
           BattleResponse.of(b, codec.read(b.getStateJson()), List.of(), null), false);
     }
 
+    // 조우는 서버가 정한다: 클라이언트는 들판만 알린다
+    return open(student, Battle.Kind.FIELD, field, rnd -> encounter(field, rnd), true);
+  }
+
+  /**
+   * 진급 시험 전투 시작 (docs/03 §5.3). 응시 조건은 부르는 쪽(ExamService)이 같은 트랜잭션에서 먼저 확인한다.
+   *
+   * <p>출신 마을 들판의 시험 몬스터 1마리와 단독으로, 도망 불가. 진행 중인 시험이 있으면 그것을 돌려주고, 들판 전투 중이면 409.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Optional<StartResult> ongoingExam(Long accountId) {
+    return battleRepository
+        .findByOngoingStudentId(student(accountId).getId())
+        .filter(b -> b.getKind() == Battle.Kind.EXAM)
+        .map(b ->
+            new StartResult(
+                BattleResponse.of(b, codec.read(b.getStateJson()), List.of(), null), false));
+  }
+
+  /**
+   * 새 진급 시험 전투. 진행 중인 시험이면 그것을, 들판 전투 중이면 409.
+   *
+   * <p>같은 학생의 시작 요청 두 개가 동시에 오면 늦은 쪽은 UNIQUE(ongoing_student_id)에 걸려 409 — 클라이언트는 GET
+   * /battles/current로 이어 간다 (flush 실패 뒤의 세션은 다시 쓸 수 없어 여기서 재조회하지 않는다).
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public StartResult startExam(Long accountId) {
+    Student student = student(accountId);
+    Optional<Battle> ongoing = battleRepository.findByOngoingStudentId(student.getId());
+    if (ongoing.isPresent()) {
+      Battle b = ongoing.get();
+      if (b.getKind() != Battle.Kind.EXAM) {
+        throw new BusinessException(ErrorCode.BATTLE_ALREADY_ONGOING);
+      }
+      return new StartResult(
+          BattleResponse.of(b, codec.read(b.getStateJson()), List.of(), null), false);
+    }
+    Field home =
+        Field.homeOf(student.getMainElement())
+            .orElseThrow(
+                () -> new IllegalStateException("출신 마을이 없는 원소: " + student.getMainElement()));
+    Monster examiner =
+        monsterRepository
+            .findByFieldAndExamTrue(home)
+            .orElseThrow(() -> new IllegalStateException("시험 몬스터가 없는 들판: " + home));
+    return open(student, Battle.Kind.EXAM, home, rnd -> List.of(monsterUnit(examiner)), false);
+  }
+
+  /** 전투를 만들어 첫 차례까지 진행하고 저장한다 (들판·시험 공통) */
+  private StartResult open(
+      Student student,
+      Battle.Kind kind,
+      Field field,
+      Function<SeededRandom, List<BattleUnit>> enemies,
+      boolean fleeable) {
     long seed = newSeed();
     SeededRandom rnd = new SeededRandom(seed);
-    // 조우는 서버가 정한다: 클라이언트는 들판만 알린다
-    BattleState state = BattleState.of(List.of(studentUnit(student)), encounter(field, rnd), true);
+    BattleState state = BattleState.of(List.of(studentUnit(student)), enemies.apply(rnd), fleeable);
     List<BattleEvent> events = engine.start(state, rnd);
 
     Instant now = clock.instant();
-    Battle battle = Battle.start(student.getId(), Battle.Kind.FIELD, field, seed, now);
+    Battle battle = Battle.start(student.getId(), kind, field, seed, now);
     battle.record(codec.write(state), rnd.state(), state.turn(), state.status(), now);
     try {
       battleRepository.saveAndFlush(battle);
@@ -212,13 +269,17 @@ public class BattleService {
     boolean withPet = false;
     for (BattleUnit unit : state.units()) {
       if (unit.kind() == BattleUnit.Kind.MONSTER) {
-        publisher.publishEvent(
-            new MonsterDefeated(student.getId(), unit.code(), battle.getField()));
+        // 시험 전투도 배경용으로 출신 들판을 저장하지만, 시험 몬스터 처치는 들판 처치로 세지 않는다 (field = null)
+        Field field = battle.getKind() == Battle.Kind.EXAM ? null : battle.getField();
+        publisher.publishEvent(new MonsterDefeated(student.getId(), unit.code(), field));
       } else if (unit.kind() == BattleUnit.Kind.PET) {
         withPet = true;
       }
     }
     publisher.publishEvent(new BattleWon(student.getId(), withPet));
+    if (battle.getKind() == Battle.Kind.EXAM) {
+      publisher.publishEvent(new ExamPassed(student.getId()));
+    }
   }
 
   private Student student(Long accountId) {
@@ -247,21 +308,21 @@ public class BattleService {
         EncounterTable.of(rows.stream().map(Encounter::toEntry).toList()).roll(rnd);
     Map<String, Monster> monsters = new HashMap<>();
     return codes.stream()
-        .map(code -> {
-          Monster m =
-              monsters.computeIfAbsent(
-                  code,
-                  c ->
-                      monsterRepository
-                          .findById(c)
-                          .orElseThrow(() -> new IllegalStateException("없는 몬스터: " + c)));
-          SpellDefinition spell =
-              m.getSpellCode() == null
-                  ? null
-                  : spellRepository.findById(m.getSpellCode()).orElseThrow();
-          return m.toBattleUnit(spell);
-        })
+        .map(code ->
+            monsterUnit(
+                monsters.computeIfAbsent(
+                    code,
+                    c ->
+                        monsterRepository
+                            .findById(c)
+                            .orElseThrow(() -> new IllegalStateException("없는 몬스터: " + c)))))
         .toList();
+  }
+
+  private BattleUnit monsterUnit(Monster m) {
+    SpellDefinition spell =
+        m.getSpellCode() == null ? null : spellRepository.findById(m.getSpellCode()).orElseThrow();
+    return m.toBattleUnit(spell);
   }
 
   /** 전투 시드 (62비트). 이후 판정은 이 시드의 SeededRandom이 맡아 재현할 수 있다 */

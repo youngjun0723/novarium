@@ -82,6 +82,17 @@ public class MissionService {
         .toList();
   }
 
+  /** 학생의 미션 하나의 상태 (진급 시험 응시 조건 확인용) */
+  @Transactional(readOnly = true)
+  public MissionStatus status(Long studentId, String code) {
+    List<Mission> missions = missionRepository.findAllByOrderBySeq();
+    find(missions, code);
+    Map<String, StudentMission> rows =
+        studentMissionRepository.findByStudentId(studentId).stream()
+            .collect(Collectors.toMap(StudentMission::getMissionCode, Function.identity()));
+    return MissionChain.statuses(missions, rows).get(code);
+  }
+
   /** 수락. 앞 미션을 끝냈어야 하고 한 번만 받는다 */
   @Transactional
   public MissionResponse accept(Long accountId, String code) {

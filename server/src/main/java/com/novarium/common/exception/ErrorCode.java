@@ -44,6 +44,9 @@ public enum ErrorCode {
   MISSION_ALREADY_COMPLETED(HttpStatus.CONFLICT, "이미 보상을 받은 미션입니다"),
   NPC_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 NPC입니다"),
 
+  // 진급 시험
+  EXAM_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "아직 진급 시험을 볼 수 없습니다"),
+
   // 전투
   BATTLE_NOT_FOUND(HttpStatus.NOT_FOUND, "진행 중인 전투가 없습니다"),
   BATTLE_TURN_MISMATCH(HttpStatus.CONFLICT, "이미 처리된 명령입니다. 전투 상태를 다시 불러와 주세요"),
