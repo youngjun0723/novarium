@@ -151,5 +151,17 @@ class StudentTest {
           .isEqualTo(com.novarium.common.exception.ErrorCode.NOT_ENOUGH_CREDITS);
       assertThat(s.getCredits()).isEqualTo(1);
     }
+
+    @Test
+    void 학점을_얻으면_DB_상한_999에서_자른다() {
+      Student s = studentWithEnergy(100); // 학점 3
+
+      s.gainCredits(5);
+      assertThat(s.getCredits()).isEqualTo(8);
+      s.gainCredits(Integer.MAX_VALUE);
+      assertThat(s.getCredits()).isEqualTo(Student.MAX_CREDITS);
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> s.gainCredits(-1))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
   }
 }

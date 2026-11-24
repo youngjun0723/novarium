@@ -41,7 +41,7 @@ public record GrowthBalance(
   /** V3 마이그레이션의 ck_student_level, ck_student_credits와 같은 값 */
   static final int DB_MAX_LEVEL = 15;
 
-  static final int DB_MAX_CREDITS = 999;
+  static final int DB_MAX_CREDITS = com.novarium.student.domain.Student.MAX_CREDITS;
 
   public GrowthRule rule() {
     return new GrowthRule(

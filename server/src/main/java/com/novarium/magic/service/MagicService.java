@@ -2,6 +2,8 @@ package com.novarium.magic.service;
 
 import com.novarium.battle.domain.SpellDefinition;
 import com.novarium.battle.repository.SpellDefinitionRepository;
+import com.novarium.common.event.GameEvent.LessonFinished;
+import com.novarium.common.event.GameEvent.SpellLearned;
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.ErrorCode;
 import com.novarium.magic.config.LessonBalance;
@@ -28,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +51,7 @@ public class MagicService {
   private final LessonRule rule;
   private final EnergyRule energyRule;
   private final Clock clock;
+  private final ApplicationEventPublisher events;
 
   public MagicService(
       StudentRepository studentRepository,
@@ -57,7 +61,8 @@ public class MagicService {
       SpellBook spellBook,
       LessonBalance lessonBalance,
       StudentBalance studentBalance,
-      Clock clock) {
+      Clock clock,
+      ApplicationEventPublisher events) {
     this.studentRepository = studentRepository;
     this.spellRepository = spellRepository;
     this.progressRepository = progressRepository;
@@ -66,6 +71,7 @@ public class MagicService {
     this.rule = lessonBalance.rule();
     this.energyRule = studentBalance.energyRule();
     this.clock = clock;
+    this.events = events;
   }
 
   /** 마법 목록 + 배울 조건 + 진행도 */
@@ -188,6 +194,12 @@ public class MagicService {
                 progressRepository.save(SpellProgress.start(student.getId(), spell.getCode())));
     int before = progress.getProgress();
     boolean newlyLearned = progress.add(gained, required, now);
+    // 미션 진행도가 같은 트랜잭션에서 오른다 (첫 수업, 다른 원소 배우기)
+    events.publishEvent(new LessonFinished(student.getId(), spell.getCode()));
+    if (newlyLearned) {
+      events.publishEvent(
+          new SpellLearned(student.getId(), spell.getCode(), spell.getElement(), spell.getTier()));
+    }
     // 필요량에서 잘린 만큼은 빼고, 실제로 오른 양을 알려 준다
     return new LessonResultResponse(
         grade,

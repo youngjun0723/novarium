@@ -49,14 +49,16 @@ public class SpellBook {
         student, spellRepository.findAll(), progressRepository.findByStudentId(student.getId()));
   }
 
-  /** 전투에서 쓸 수 있는 마법 (코드 순) */
-  public List<Spell> battleSpells(Student student) {
+  /** 익힌 마법 정의 (코드 순). 미션 수락 때 "이미 배운 것" 확인용 */
+  public List<SpellDefinition> learnedDefinitions(Student student) {
     List<SpellDefinition> spells = spellRepository.findAll(Sort.by("code"));
     Set<String> learned =
         learnedCodes(student, spells, progressRepository.findByStudentId(student.getId()));
-    return spells.stream()
-        .filter(spell -> learned.contains(spell.getCode()))
-        .map(SpellDefinition::toSpell)
-        .toList();
+    return spells.stream().filter(spell -> learned.contains(spell.getCode())).toList();
+  }
+
+  /** 전투에서 쓸 수 있는 마법 (코드 순) */
+  public List<Spell> battleSpells(Student student) {
+    return learnedDefinitions(student).stream().map(SpellDefinition::toSpell).toList();
   }
 }

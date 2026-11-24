@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M5 마법 수업 · 미션 · 진급
-- **다음 작업**: M5-3 미션 API (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **다음 작업**: M5-4 진급 시험 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -98,6 +98,10 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | 전투 화면은 응답의 최종 상태에서 이벤트를 되돌려(rewind) 명령 전 화면을 만든 뒤 다시 적용하며 연출 | 이전 응답을 들고 있지 않아도(새로고침·이어하기) 처음부터 연출, 끝나면 서버 값으로 맞춤. 순수 함수라 Vitest |
 | 2026-11-23 | 전투 응답에 field·fleeable 추가 | 다른 들판에서 이어진 전투의 배경·패배 시 마을, 진급 시험의 도망 버튼 (리뷰 반영) |
 | 2026-11-23 | 전투에서는 pixelfx act 프리셋 대신 대상 위치 이펙트 (FIRE_2·FROST_3) | act는 캐릭터를 직접 그려 전투 화면의 스프라이트와 겹침 |
+| 2026-11-24 | M_FIRST_LESSON 조건을 "출신 원소 1단계 습득" → "수업 1회"로 (사용자 결정) | 주 원소 1단계는 입학 때 이미 알아서 수락 즉시 완료되는 문제 |
+| 2026-11-24 | 미션 진행도는 수락 후 이벤트만 센다, 다른 원소 1단계는 먼저 배운 것 인정 (사용자 결정) | 통계 카운터 없이 단순. 이미 배운 마법을 다시 배울 수 없어서 예외 |
+| 2026-11-24 | 미션 집계는 도메인 이벤트(sealed GameEvent) + 동기 @EventListener(MANDATORY), AFTER_COMMIT 아님 | 전투·수업은 미션을 모름. 보상과 진행도가 함께 커밋·롤백 (비동기면 유실·중복 가능) |
+| 2026-11-24 | 미션 보상은 reward_json 대신 컬럼 + mission_reward_item 표, 미션 NPC는 MVP에서 모두 학교장 | CHECK·PK로 검증되고 시드 테스트로 대조. 돌봄소 NPC는 M6 |
 | 2026-11-23 | 몬스터 그림은 원소별 심볼 2배 (종별 그림은 후속) | MVP, 이름은 화면 아래 글자로 구분 |
 | 2026-11-23 | 수업 시간은 서버가 잰 시작~제출 간격, 클라이언트는 정확도만 (사용자 결정) | 시간 조작으로 S 불가. 정확도는 클라이언트 값이라는 위험은 문서에 명시, 서버 채점은 후속 |
 | 2026-11-23 | 거부(3초 미만)·만료(60초 초과)여도 비용은 환불 없음, 진행 중 수업은 학생당 1개 (사용자 결정) | 시작만 반복해 이득 볼 수 없게. 409에 진행 중 수업 번호를 담아 새로고침해도 이어서 제출 |
@@ -111,6 +115,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
+
+- 2026-11-24 — [M5-3] 미션 API: GET /missions(체인 상태 잠김·수락 가능·진행·보고 가능·완료 + 진행도·보상), POST /missions/{code}/accept·report, POST /npcs/{code}/talk(204). Flyway V7(mission 시드 7 + mission_reward_item + student_mission, version·CHECK), 도메인 이벤트 sealed GameEvent(NpcTalked·LessonFinished·SpellLearned·MonsterDefeated·BattleWon·PetHatched·ExamPassed) — 전투(이긴 전투)·수업·대화가 발행, MissionService.on이 같은 트랜잭션(@EventListener + MANDATORY)에서 진행도 집계. 보고 = 완료 행 먼저 flush(@Version) → 별가루·학점·아이템·진급·경험치(레벨업) 한 트랜잭션. Student.gainCredits, Field.homeOf, SpellBook.learnedDefinitions. 테스트 37건 추가(총 269): 체인 상태·진행도 상한·완료 규칙, 이벤트 판정(출신 들판·다른 원소 1단계·펫 동행), 시드 ↔ 문서 표 대조, API 흐름(수락 전 대화 미집계, 보상 한 번, 409/400/404, 수업 1회 → 레벨업, 이긴 전투 처치 집계·다른 들판 미집계, 수업으로 다른 원소 습득, 먼저 배운 경우 즉시 보고 가능, 진급 보고 2학년), 트랜잭션 밖 리스너 거부. 리스너 조건을 지우는 뮤테이션으로 3건 실패 확인. 기존 LessonControllerTest 60초 경계가 간헐 실패하던 원인(테스트 시계 나노초가 TIMESTAMP(6) 저장 때 반올림) → MutableClock을 마이크로초로 자름. 리뷰 반영: 들판 없는 전투 처치 NPE, 수락 시 미리 채우기를 target까지 확인, 학점 상한 상수 하나로. 남은 것: PetHatched(M6)·ExamPassed(M5-4) 발행 전까지 체인은 M_PET에서 멈춤, 동시 대화 요청은 409 가능(클라이언트가 무시). 다음: M5-4
 
 - 2026-11-23 — [M5-2] 룬 따라 그리기 + 강의실: lesson/rune.ts(리샘플·채점) + data/runes.ts(6종, 단계가 높을수록 김), LessonScene(마을 원소 마법 목록·조건·진행도, 칠판에 흐린 룬 + 한 획 그리기, 남은 시간·3초 뒤 제출, 결과 등급·진행도·습득 이펙트), 수호관(도르칸·세이라) 대화 끝 "수업 듣기" 선택, magic API 클라이언트, 409 진행 중 수업 이어하기. Vitest 12건 추가(총 141). 실서버 확인: 서리 학생이 도르칸 강의실에서 실제 마우스로 불씨 튕기기를 그려 S(98%) 3/4 → 비껴 그려 B(61%) 4/4 습득, 목록 "익힘"·학점·기력 반영, 돌아가기, 이어하기(이중 차감 없음), 콘솔 오류 없음. 리뷰 반영: 캔버스 밖에서 손 떼면 그리기 멈춤 버그, 기기 시계 차이로 수업이 바로 끝나는 문제, 너무 빠름 안내, 이어하기 안내·색, 대기 중에도 돌아가기, 학년 조건 표시, 패널 재사용(재시작 시 새로), 수업 듣기 연타. 정확도 클라이언트 계산은 CLAUDE.md에 알려진 예외로 명시, 서버 채점은 로드맵 M5-2b. 다음: M5-3
 - 2026-11-23 — [M5-1] 강의실 수업 API: GET /magic/spells(조건·진행도·비용), POST /lessons(학점·기력 차감, 진행 중 1개), POST /lessons/{id}/result(서버가 잰 시간 + 정확도 → 등급 S/A/B/C, 주 원소 +1, 필요량 도달 시 습득). Flyway V6(spell_progress·lesson_session, version·CHECK), magic 패키지(LessonRule·SpellEligibility·SpellProgress·LessonSession·SpellBook·MagicService), balance.lesson yml, Student.spendEnergy/spendCredits, 전투 마법을 SpellBook으로. 테스트 45건 추가(총 232): 등급 경계값, 주 원소 보너스, 3초 미만·60초 초과·중복 제출 거부, 정확히 60초 경계, 진행도 도달 시 습득 → 전투에서 사용, 남의 수업 404, 학점 부족. 통합 테스트는 MutableClock(테스트 전용 시계)로 시간을 앞으로. 중복 제출 검사를 일부러 빼 테스트 실패 확인. 리뷰 반영: 409에 진행 중 수업 정보, 60초 경계 일치, spell_progress @Version, 실제 증가량 반환, 비용 1 이상, 중복 쿼리 제거, 정확도 위험 문서화. 다음: M5-2

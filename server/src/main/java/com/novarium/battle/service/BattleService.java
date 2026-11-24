@@ -17,6 +17,8 @@ import com.novarium.battle.repository.BattleRepository;
 import com.novarium.battle.repository.EncounterRepository;
 import com.novarium.battle.repository.MonsterRepository;
 import com.novarium.battle.repository.SpellDefinitionRepository;
+import com.novarium.common.event.GameEvent.BattleWon;
+import com.novarium.common.event.GameEvent.MonsterDefeated;
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.DataIntegrity;
 import com.novarium.common.exception.ErrorCode;
@@ -36,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +63,7 @@ public class BattleService {
   private final StudentBalance studentBalance;
   private final GrowthRule growthRule;
   private final Clock clock;
+  private final ApplicationEventPublisher publisher;
 
   public BattleService(
       StudentRepository studentRepository,
@@ -74,7 +78,8 @@ public class BattleService {
       RandomProvider random,
       StudentBalance studentBalance,
       GrowthBalance growthBalance,
-      Clock clock) {
+      Clock clock,
+      ApplicationEventPublisher publisher) {
     this.studentRepository = studentRepository;
     this.battleRepository = battleRepository;
     this.encounterRepository = encounterRepository;
@@ -88,6 +93,7 @@ public class BattleService {
     this.studentBalance = studentBalance;
     this.growthRule = growthBalance.rule();
     this.clock = clock;
+    this.publisher = publisher;
   }
 
   /**
@@ -124,7 +130,7 @@ public class BattleService {
       }
       throw e;
     }
-    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, state);
+    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, battle, state);
     return new StartResult(BattleResponse.of(battle, state, events, levels), true);
   }
 
@@ -167,12 +173,16 @@ public class BattleService {
     // 전투 행(@Version)을 먼저 flush: 같은 턴 명령이 동시에 와도 보상(인벤토리 INSERT)보다 먼저 버전 충돌로 걸러져
     // 409 CONCURRENT_UPDATE가 된다 (늦게 걸리면 인벤토리 PK 중복으로 500)
     battleRepository.saveAndFlush(battle);
-    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, state);
+    Integer levels = state.status() == Status.ONGOING ? null : applyResult(student, battle, state);
     return BattleResponse.of(battle, state, events, levels);
   }
 
-  /** 끝난 전투를 학생에게 반영한다 (docs/03 §2.5). @return 오른 레벨 수 */
-  private int applyResult(Student student, BattleState state) {
+  /**
+   * 끝난 전투를 학생에게 반영한다 (docs/03 §2.5). 이기면 처치·승리 이벤트를 발행한다 — 미션 진행도가 같은 트랜잭션에서 오른다.
+   *
+   * @return 오른 레벨 수
+   */
+  private int applyResult(Student student, Battle battle, BattleState state) {
     BattleUnit me = state.student();
     return switch (state.status()) {
       case WON -> {
@@ -180,6 +190,7 @@ public class BattleService {
         BattleState.Rewards rewards = state.rewards();
         student.gainStardust(rewards.stardust(), studentBalance.maxStardust());
         if (!rewards.items().isEmpty()) inventoryService.addAll(student.getId(), rewards.items());
+        publishVictory(student, battle, state);
         // 레벨업하면 HP·MP가 차므로 HP 반영 뒤에
         yield student.gainExp(rewards.exp(), growthRule);
       }
@@ -194,6 +205,20 @@ public class BattleService {
       }
       case ONGOING -> throw new IllegalStateException("진행 중인 전투는 반영하지 않습니다");
     };
+  }
+
+  /** 이긴 전투: 쓰러뜨린 몬스터마다 MonsterDefeated, 그리고 BattleWon(펫 동행 여부) */
+  private void publishVictory(Student student, Battle battle, BattleState state) {
+    boolean withPet = false;
+    for (BattleUnit unit : state.units()) {
+      if (unit.kind() == BattleUnit.Kind.MONSTER) {
+        publisher.publishEvent(
+            new MonsterDefeated(student.getId(), unit.code(), battle.getField()));
+      } else if (unit.kind() == BattleUnit.Kind.PET) {
+        withPet = true;
+      }
+    }
+    publisher.publishEvent(new BattleWon(student.getId(), withPet));
   }
 
   private Student student(Long accountId) {

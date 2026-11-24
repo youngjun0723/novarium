@@ -57,6 +57,9 @@ public class Student {
   /** 저장하는 경험치 상한 (오버플로 방지). 진급으로 Lv15까지 올리기에 충분히 크다 */
   static final int MAX_STORED_EXP = 9_999_999;
 
+  /** V3 ck_student_credits와 같은 값 */
+  public static final int MAX_CREDITS = 999;
+
   @Version private long version;
 
   // ---- 성장 (docs/03-시스템설계.md §1, §5). 능력치는 GrowthRule로 계산하고 저장하지 않는다 ----
@@ -217,6 +220,12 @@ public class Student {
     if (amount < 0) throw new IllegalArgumentException("음수는 쓸 수 없습니다");
     if (credits < amount) throw new BusinessException(ErrorCode.NOT_ENOUGH_CREDITS);
     this.credits -= amount;
+  }
+
+  /** 학점을 얻는다 (미션 보상). V3 ck_student_credits 상한에서 자른다 */
+  public void gainCredits(int amount) {
+    if (amount < 0) throw new IllegalArgumentException("학점 보상은 음수일 수 없습니다");
+    this.credits = (int) Math.min((long) credits + amount, MAX_CREDITS);
   }
 
   /** 별가루를 얻는다. 상한(DB CHECK와 같은 값)에서 자른다 */

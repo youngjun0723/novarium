@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -17,7 +18,9 @@ import org.springframework.context.annotation.Primary;
  */
 public class MutableClock extends Clock {
 
-  private final AtomicReference<Instant> now = new AtomicReference<>(Instant.now());
+  // DB 컬럼 TIMESTAMP(6)와 같은 마이크로초로 자른다: 나노초가 남으면 저장 때 반올림돼 "정확히 60초" 같은 경계 비교가 들쭉날쭉해진다
+  private final AtomicReference<Instant> now =
+      new AtomicReference<>(Instant.now().truncatedTo(ChronoUnit.MICROS));
 
   public void advance(Duration duration) {
     now.updateAndGet(t -> t.plus(duration));
