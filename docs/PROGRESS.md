@@ -5,7 +5,7 @@
 ## 현재 상태
 
 - **현재 마일스톤**: M7 상점 · 아이템 · 생활
-- **다음 작업**: M7-1 아이템·상점·인벤토리 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **다음 작업**: M7-2 장비·소모품 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
 - **막힌 것**: 없음
 
 ## 실행 방법
@@ -101,6 +101,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-24 | M_FIRST_LESSON 조건을 "출신 원소 1단계 습득" → "수업 1회"로 (사용자 결정) | 주 원소 1단계는 입학 때 이미 알아서 수락 즉시 완료되는 문제 |
 | 2026-11-24 | 미션 진행도는 수락 후 이벤트만 센다, 다른 원소 1단계는 먼저 배운 것 인정 (사용자 결정) | 통계 카운터 없이 단순. 이미 배운 마법을 다시 배울 수 없어서 예외 |
 | 2026-11-24 | 미션 집계는 도메인 이벤트(sealed GameEvent) + 동기 @EventListener(MANDATORY), AFTER_COMMIT 아님 | 전투·수업은 미션을 모름. 보상과 진행도가 함께 커밋·롤백 (비동기면 유실·중복 가능) |
+| 2026-11-24 | 구매: 별가루 조건부 UPDATE + 인벤토리 upsert, 상한은 DB CHECK가 최종 판정 | 동시 구매에도 잔액 음수·갱신 손실·돈만 빠짐 없음. 엔티티 @Version은 쓰지 않고 version만 같이 올려 다른 곳의 낙관적 락과 맞춤 |
+| 2026-11-24 | 가구 시드는 M7-5, 돌봄소 상점은 먹이만 (사용자 결정) | 가구 가격·크기·테마는 문서에 없음. 알은 무료 입양 |
 | 2026-11-24 | 남은 시간은 서버가 "남은 초"로 주고 클라이언트는 받은 순간(performance.now)부터 센다 | 기기 시계가 달라도 버튼이 일찍 켜지거나 늦게 켜지지 않음 (리뷰 반영, M5-2 수업 마감과 같은 방식) |
 | 2026-11-24 | 돌봄소는 본관 조교 피핀 대화로 들어가는 마당 화면(NurseryScene) | 별도 맵 없이 강의실과 같은 진입 방식, 맵·타일 추가 없이 오리지널 배경 |
 | 2026-11-24 | 진급 시험에도 파티 펫 동행, 펫 HP는 먹이로만 회복(가득) (사용자 결정) | 시험 몬스터는 혼자 버겁고 앞 미션이 펫 훈련. 쓰러진 펫이 HP 1에 갇히지 않게 |
@@ -122,6 +124,8 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
+
+- 2026-11-24 — [M7-1] 아이템·상점·인벤토리: Flyway V9(item 6종·shop 3곳·shop_item 시드, effect_json 대신 효과 컬럼·CHECK, inventory·mission_reward_item·monster_drop에 item FK), item 패키지(Item·ItemType·ItemRepository — shop·inventory가 함께 쓰도록 분리해 순환 의존 방지), shop 패키지(GET /shops/{code}/items, POST /shops/{code}/purchase {itemCode, quantity 1~99}), GET /inventory(이름·종류 포함). 구매 = 별가루 조건부 UPDATE(stardust >= cost, version +1) → 인벤토리 upsert(INSERT … ON DUPLICATE KEY UPDATE, 상한은 DB CHECK가 판정) 한 트랜잭션. 드랍·보상 addAll도 upsert로(동시 첫 획득 PK 충돌 제거). 테스트 14건 추가(총 326): 시드 ↔ 문서 대조, 목록·구매·인벤토리, 잔액 부족 롤백, 진열 안 된 물건·수량·가득 찬 가방, 동시 구매 2건(잔액 초과 → 한 번만 성공·20 남음 / 같은 새 물건 → 둘 다 반영 / 상한 초과 → 한쪽 INVENTORY_FULL·돈 그대로). 조건부 차감 조건 제거 뮤테이션으로 2건 실패 확인. 겪은 문제: H2가 VALUES 안 LEAST(?, ?) 타입 추론 실패 → 처음 값은 Java에서 계산. 리뷰 반영: 동시 구매로 상한 넘으면 돈만 빠지던 문제 → 구매는 자르지 않는 upsert + CHECK 위반을 INVENTORY_FULL로, 상한을 파라미터로, 상점·인벤토리 목록 N+1 제거. 다음: M7-2
 
 - 2026-11-24 — [M6-3] 돌봄소 화면: 본관 조교 피핀(NPC, 서버 Npc에도 추가) 대화 → 돌봄소 안내 → NurseryScene(코드로 그린 마당·둥지, 오리지널 펫 도트 gfx/petTexture: 알·피코·모찌 아기/성체), HTML 패널(펫 카드·부화 카운트다운·먹이·쓰다듬기·훈련 3종·동행 토글·알 받기), fx/nursery.ts(부화 egg-hatch, 성장 halo+respawn-beam, 훈련 실패 confused, 먹이 heal), 순수 모듈 pet/view.ts, api pets·http.put. 전투 화면: 펫 그림·이름, 스킬 이름(불꽃 할퀴기·서리 깃털), 비용 표시 spellCost(펫은 쿨타임), 결과에 펫 레벨업. 서버: PetResponse.secondsToHatch(서버 시계 기준), Npc.PIPPIN. Vitest 10건 추가(총 172), 서버 테스트 보강(312). 실서버 확인: 피핀 → 돌봄소 → 알 받기 → 카운트다운 → 부화 이펙트 → 훈련 3회·쓰다듬기·동행 → 들판 전투에 피코 동행, 펫 차례 불꽃 할퀴기, 쿨타임 1 동안 꺼짐, 승리 후 "피코 레벨 업", 콘솔 오류 없음 (확인용으로만 BALANCE_PET_HATCHDELAY 환경 변수로 부화 대기 단축). 리뷰 반영: 피핀 대화가 서버에서 404(서버 NPC 목록 누락), 1초마다 패널 전체를 다시 그려 클릭 유실 → 부화 버튼만 갱신, 기기 시계 차이 → 서버가 준 남은 초를 받은 순간부터 셈, 에러는 에러 스타일. 남은 한계: 전투 응답에 펫 단계가 없어 전투에서는 성체도 아기 그림(상태 저장 형식 변경 필요, 후속). /security-scan(마일스톤 끝): B(78), 시크릿 100, 지적은 에이전트 설정 항목(이전과 동일). **M6 완료.** 다음: M7-1
 

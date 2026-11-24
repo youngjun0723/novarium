@@ -57,6 +57,12 @@ public enum ErrorCode {
   PET_DAILY_LIMIT(HttpStatus.BAD_REQUEST, "오늘은 더 쓰다듬을 수 없습니다"),
   NOT_ENOUGH_ITEMS(HttpStatus.BAD_REQUEST, "아이템이 부족합니다"),
 
+  // 상점·인벤토리
+  SHOP_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 상점입니다"),
+  ITEM_NOT_SOLD(HttpStatus.NOT_FOUND, "이 상점에서 팔지 않는 물건입니다"),
+  NOT_ENOUGH_STARDUST(HttpStatus.BAD_REQUEST, "별가루가 부족합니다"),
+  INVENTORY_FULL(HttpStatus.BAD_REQUEST, "가방에 더 넣을 수 없습니다 (아이템당 999개)"),
+
   // 진급 시험
   EXAM_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "아직 진급 시험을 볼 수 없습니다"),
 
