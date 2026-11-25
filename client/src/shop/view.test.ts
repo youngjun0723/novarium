@@ -20,6 +20,9 @@ const item = (over: Partial<ShopItem>): ShopItem => ({
   magBonus: 0,
   reqLevel: 1,
   reqYear: 1,
+  width: 1,
+  height: 1,
+  theme: 'COMMON',
   ...over,
 });
 
@@ -54,6 +57,12 @@ describe('상점 아이템 설명', () => {
   it('물약은 회복량', () => {
     expect(itemEffectText(item({ healHp: 50 }))).toBe('HP +50');
     expect(itemEffectText(item({ healMp: 20 }))).toBe('MP +20');
+  });
+
+  it('가구는 기숙사용이라고 크기와 함께 (마을 상점의 깃발도)', () => {
+    expect(itemEffectText(item({ type: 'FURNITURE', width: 2, height: 1 }))).toBe(
+      '기숙사 가구 · 2×1칸',
+    );
   });
 
   it('지팡이는 마력과 장착 조건 (1학년 조건은 생략)', () => {

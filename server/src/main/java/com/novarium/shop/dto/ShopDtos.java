@@ -1,6 +1,7 @@
 package com.novarium.shop.dto;
 
 import com.novarium.item.domain.Item;
+import com.novarium.item.domain.ItemTheme;
 import com.novarium.item.domain.ItemType;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -25,7 +26,10 @@ public final class ShopDtos {
       int healMp,
       int magBonus,
       int reqLevel,
-      int reqYear) {
+      int reqYear,
+      int width,
+      int height,
+      ItemTheme theme) {
 
     public static ItemResponse of(Item i) {
       return new ItemResponse(
@@ -37,7 +41,10 @@ public final class ShopDtos {
           i.getHealMp(),
           i.getMagBonus(),
           i.getReqLevel(),
-          i.getReqYear());
+          i.getReqYear(),
+          i.getWidth(),
+          i.getHeight(),
+          i.getTheme());
     }
   }
 

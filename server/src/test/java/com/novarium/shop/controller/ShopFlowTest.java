@@ -108,7 +108,7 @@ class ShopFlowTest {
         .perform(
             get("/api/v1/shops/EMBER_FORGE/items").header("Authorization", "Bearer " + p.token))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(5))
+        .andExpect(jsonPath("$.length()").value(6))
         .andExpect(jsonPath("$[0].code").value("STAFF_APPRENTICE"))
         .andExpect(jsonPath("$[0].price").value(80))
         .andExpect(jsonPath("$[0].magBonus").value(3))

@@ -49,4 +49,15 @@ public class Item {
 
   @Column(name = "req_year", nullable = false)
   private int reqYear;
+
+  /** 가구 크기 (칸, 회전 0도 기준). 가구가 아니면 1×1 (V13) */
+  @Column(nullable = false)
+  private int width;
+
+  @Column(nullable = false)
+  private int height;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private ItemTheme theme;
 }

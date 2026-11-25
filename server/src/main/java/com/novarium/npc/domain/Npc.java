@@ -12,7 +12,9 @@ public enum Npc {
   /** 서리 선생님 */
   SEIRA("seira"),
   /** 돌봄소 조교 (M6-3) */
-  PIPPIN("pippin");
+  PIPPIN("pippin"),
+  /** 기숙사 가구점 (M7-5) */
+  ROSALYN("rosalyn");
 
   private final String code;
 

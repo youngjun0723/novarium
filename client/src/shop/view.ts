@@ -19,6 +19,8 @@ export function itemEffectText(item: ShopItem): string {
     }
     case 'FOOD':
       return '돌봄소에서 펫에게';
+    case 'FURNITURE':
+      return `기숙사 가구 · ${item.width}×${item.height}칸`;
     default: {
       const parts: string[] = [];
       if (item.healHp > 0) parts.push(`HP +${item.healHp}`);

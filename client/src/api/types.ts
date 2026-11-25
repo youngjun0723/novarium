@@ -252,6 +252,9 @@ export interface PetTrainResult {
 // ---- 아이템·상점·가방·쉼터 (server/.../shop·inventory·greenhouse/dto) ----
 
 export type ItemType = 'CONSUMABLE' | 'STAFF' | 'FOOD' | 'FURNITURE';
+
+/** 가구 테마 (서버 ItemTheme). 가구가 아니면 COMMON */
+export type ItemTheme = 'COMMON' | 'FIRE' | 'FROST' | 'NATURE' | 'STORM';
 export type ShopCode = 'EMBER_FORGE' | 'FROST_WORKSHOP' | 'NURSERY';
 
 export interface ShopItem {
@@ -264,6 +267,10 @@ export interface ShopItem {
   magBonus: number;
   reqLevel: number;
   reqYear: number;
+  /** 가구 크기(칸, 회전 0도 기준). 가구가 아니면 1×1 */
+  width: number;
+  height: number;
+  theme: ItemTheme;
 }
 
 export interface PurchaseResult {

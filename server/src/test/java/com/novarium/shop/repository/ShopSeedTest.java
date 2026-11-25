@@ -3,6 +3,7 @@ package com.novarium.shop.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.novarium.item.domain.Item;
+import com.novarium.item.domain.ItemTheme;
 import com.novarium.item.domain.ItemType;
 import com.novarium.item.repository.ItemRepository;
 import com.novarium.shop.domain.ShopItem;
@@ -13,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Flyway 시드(V9)가 docs/03-시스템설계.md §7 표와 같은지 확인한다. 문서를 고치면 이 표도 같이 고친다. 가구는 M7-5 */
+/** Flyway 시드(V9·V13)가 docs/03-시스템설계.md §7·§8 표와 같은지 확인한다. 문서를 고치면 이 표도 같이 고친다 */
 @SpringBootTest
 @Transactional
 class ShopSeedTest {
@@ -51,15 +52,53 @@ class ShopSeedTest {
     assertThat(item.getMagBonus()).isEqualTo(magBonus);
     assertThat(item.getReqLevel()).isEqualTo(reqLevel);
     assertThat(item.getReqYear()).isEqualTo(reqYear);
-    assertThat(items.count()).isEqualTo(6);
+    assertThat(item.getWidth()).as("가구가 아니면 1×1").isEqualTo(1);
+    assertThat(item.getHeight()).isEqualTo(1);
+    assertThat(item.getTheme()).isEqualTo(ItemTheme.COMMON);
+    assertThat(items.count()).isEqualTo(22);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({
+    // code, name, width, height, price, theme (2026-11-25 결정)
+    "BED,          침대,        1, 2, 120, COMMON",
+    "DESK,         책상,        2, 1,  80, COMMON",
+    "CHAIR,        의자,        1, 1,  30, COMMON",
+    "BOOKSHELF,    책장,        1, 1,  70, COMMON",
+    "PLANT,        화분,        1, 1,  25, COMMON",
+    "RUG,          러그,        2, 2,  60, COMMON",
+    "LAMP,         램프,        1, 1,  40, COMMON",
+    "CURTAIN,      창문 커튼,   1, 1,  35, COMMON",
+    "WARDROBE,     옷장,        1, 1,  90, COMMON",
+    "CRYSTAL_BALL, 수정구 장식, 1, 1, 100, COMMON",
+    "STAR_MOBILE,  별 모빌,     1, 1,  50, COMMON",
+    "SOFA,         소파,        2, 1, 110, COMMON",
+    "FLAG_FIRE,    불 깃발,     1, 1,  45, FIRE",
+    "FLAG_FROST,   서리 깃발,   1, 1,  45, FROST",
+    "FLAG_NATURE,  나무 깃발,   1, 1,  45, NATURE",
+    "FLAG_STORM,   폭풍 깃발,   1, 1,  45, STORM"
+  })
+  void 가구(String code, String name, int width, int height, int price, ItemTheme theme) {
+    Item item = items.findById(code).orElseThrow();
+    assertThat(item.getType()).isEqualTo(ItemType.FURNITURE);
+    assertThat(item.getName()).isEqualTo(name);
+    assertThat(item.getWidth()).isEqualTo(width);
+    assertThat(item.getHeight()).isEqualTo(height);
+    assertThat(item.getPrice()).isEqualTo(price);
+    assertThat(item.getTheme()).isEqualTo(theme);
+    assertThat(items.findByType(ItemType.FURNITURE)).hasSize(16);
   }
 
   @Test
-  void 마을_상점은_지팡이와_물약_돌봄소는_먹이만_판다() {
-    assertThat(shops.count()).isEqualTo(3);
+  void 마을_상점은_지팡이_물약_그_마을_깃발_돌봄소는_먹이_가구점은_나머지_가구() {
+    assertThat(shops.count()).isEqualTo(4);
     String forge = "STAFF_APPRENTICE,STAFF_OAK,STAFF_STARLIGHT,HP_POTION,MP_POTION";
-    assertThat(codes("EMBER_FORGE")).isEqualTo(forge);
-    assertThat(codes("FROST_WORKSHOP")).isEqualTo(forge);
+    assertThat(codes("EMBER_FORGE")).isEqualTo(forge + ",FLAG_FIRE");
+    assertThat(codes("FROST_WORKSHOP")).isEqualTo(forge + ",FLAG_FROST");
+    assertThat(codes("ROSALYN_FURNITURE"))
+        .isEqualTo(
+            "BED,DESK,CHAIR,BOOKSHELF,PLANT,RUG,LAMP,CURTAIN,WARDROBE,CRYSTAL_BALL,STAR_MOBILE,SOFA,"
+                + "FLAG_NATURE,FLAG_STORM");
     assertThat(codes("NURSERY")).as("알은 무료 입양 (2026-11-24 결정)").isEqualTo("PET_FOOD");
   }
 
