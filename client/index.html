@@ -207,12 +207,14 @@
       }
       /* 상점·가방: 가운데 목록 (M7-3b) */
       #ui .panel.shop,
-      #ui .panel.bag {
+      #ui .panel.bag,
+      #ui .panel.quests {
         width: 78%;
         max-height: 88%;
       }
       #ui .panel.shop ul,
-      #ui .panel.bag ul {
+      #ui .panel.bag ul,
+      #ui .panel.quests ul {
         list-style: none;
         margin: 0;
         padding: 0;
@@ -221,14 +223,23 @@
         text-align: left;
       }
       #ui .panel.shop li,
-      #ui .panel.bag li {
+      #ui .panel.bag li,
+      #ui .panel.quests li {
         border-top: 1px solid #3a3466;
         padding: calc(var(--px) * 1px) 0;
       }
       #ui .panel.bag li.row,
+      #ui .panel.quests li.row,
       #ui .panel.shop li .row {
         align-items: center;
         justify-content: space-between;
+      }
+      #ui .panel.quests li.row > :first-child {
+        flex: 1 1 auto;
+      }
+      #ui .panel.quests li.row > :not(:first-child) {
+        flex: 0 0 4em;
+        text-align: right;
       }
       #ui input.qty {
         width: 3.5em;

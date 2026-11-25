@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ApiError, battles, type Student } from '../api';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { MAPS, type MapDef, type MapId } from '../data/maps';
+import { MAPS, type MapDef, type MapId, type SpotKind } from '../data/maps';
 import { NPCS, type NpcDef } from '../data/npcs';
 import { AMBIENT } from '../fx/ambient';
 import { FxLayer } from '../fx/FxLayer';
@@ -12,6 +12,7 @@ import { ensureTileset } from '../gfx/tileset';
 import { DialogBox } from '../ui/dialogBox';
 import { MissionTalk } from '../ui/missionTalk';
 import { Panel } from '../ui/overlay';
+import { QuestPanel } from '../ui/questPanel';
 import { ShopPanel } from '../ui/shopPanel';
 import { StatusHud } from '../ui/statusHud';
 import { findTalkTarget } from '../world/interaction';
@@ -97,8 +98,8 @@ export class WorldScene extends Phaser.Scene {
   /** 이 장소의 분위기 이펙트 레이어. 씬이 다시 시작될 때마다 새로 만든다 */
   private fxLayers: FxLayer[] = [];
   private npcs: { code: string; x: number; y: number; def: NpcDef }[] = [];
-  /** 다가가서 쓰는 시설 (온실 쉼터 문) */
-  private places: { code: string; x: number; y: number; kind: 'rest' }[] = [];
+  /** 다가가서 쓰는 시설 (온실 쉼터 문·퀘스트 게시판) */
+  private places: { code: string; x: number; y: number; kind: SpotKind }[] = [];
   private dialog!: DialogBox;
   private talkKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 말 걸 수 있는 NPC 머리 위의 말풍선 */
@@ -289,7 +290,7 @@ export class WorldScene extends Phaser.Scene {
     if (!target) return false;
     this.drawBubble(target.x, target.y - PLAYER_HEIGHT + 2);
     if ('kind' in target) {
-      if (pressed) this.enterGreenhouse();
+      if (pressed) this.useSpot(target.kind);
       return pressed;
     }
     if (pressed) {
@@ -410,6 +411,30 @@ export class WorldScene extends Phaser.Scene {
     void new ShopPanel(this, shop, SHOP_NAMES[shop], {
       changed: () => void this.hud.load(),
       closed: release,
+    }).load();
+  }
+
+  private useSpot(kind: SpotKind): void {
+    if (kind === 'rest') this.enterGreenhouse();
+    else this.openQuestBoard();
+  }
+
+  /** 퀘스트 게시판: 보는 동안은 걷지 않고 HUD 패널(가방·미션)도 잠근다. 닫으면 풀린다 */
+  private openQuestBoard(): void {
+    const player = this.player;
+    if (!player || this.leaving) return;
+    this.leaving = true;
+    player.setVelocity(0, 0);
+    this.hud.closePanels();
+    this.hud.setLocked(true);
+    const generation = this.generation;
+    void new QuestPanel(this, {
+      changed: () => void this.hud.load(),
+      closed: () => {
+        if (generation !== this.generation || !this.sys.isActive()) return;
+        this.hud.setLocked(false);
+        this.leaving = false;
+      },
     }).load();
   }
 

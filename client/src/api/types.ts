@@ -303,3 +303,31 @@ export interface RestResult {
   energy: number;
   restsLeft: number;
 }
+
+/** 일일 퀘스트 종류 (서버 QuestType) */
+export type QuestType = 'BATTLE_WIN' | 'LESSON' | 'PET_FEED' | 'REST';
+
+export interface Quest {
+  id: number;
+  type: QuestType;
+  target: number;
+  progress: number;
+  claimed: boolean;
+}
+
+/** 오늘의 퀘스트. day는 서버 기준 날짜(04시 KST에 바뀜), 보상 수치도 서버 값 */
+export interface DailyQuests {
+  day: string;
+  quests: Quest[];
+  reward: { stardust: number; credits: number };
+  bonusStardust: number;
+  allClaimed: boolean;
+}
+
+/** 받기 결과. bonusStardust는 이 수령에 붙은 보너스 (없으면 0) */
+export interface QuestClaim {
+  quest: Quest;
+  stardust: number;
+  credits: number;
+  bonusStardust: number;
+}

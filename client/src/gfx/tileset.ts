@@ -100,14 +100,25 @@ function podium(ctx: Ctx, ox: number) {
   rect(ctx, ox, 1, 14, 14, 2, '#3a2a1a');
 }
 
+/** 퀘스트 게시판. 오른쪽 위 모서리에 게시판 부엉이 '노트'가 앉아 있다 (docs/02) */
 function board(ctx: Ctx, ox: number) {
   floor(ctx, ox, true);
   rect(ctx, ox, 1, 2, 14, 10, '#6a4a2a');
   rect(ctx, ox, 2, 3, 12, 8, '#d8cfa8');
   rect(ctx, ox, 3, 4, 5, 3, '#f2e8c8');
-  rect(ctx, ox, 9, 5, 4, 4, '#e8dcb0');
+  rect(ctx, ox, 3, 8, 6, 2, '#e8dcb0');
   rect(ctx, ox, 3, 12, 2, 4, '#4a3420');
   rect(ctx, ox, 11, 12, 2, 4, '#4a3420');
+  // 노트: 귀깃·몸통·배·눈·부리·발
+  rect(ctx, ox, 10, 0, 1, 1, '#7a5a3a');
+  rect(ctx, ox, 14, 0, 1, 1, '#7a5a3a');
+  rect(ctx, ox, 10, 1, 5, 6, '#7a5a3a');
+  rect(ctx, ox, 11, 4, 3, 2, '#c8b08a');
+  rect(ctx, ox, 11, 2, 1, 1, '#f2d860');
+  rect(ctx, ox, 13, 2, 1, 1, '#f2d860');
+  rect(ctx, ox, 12, 3, 1, 1, '#e89a3a');
+  rect(ctx, ox, 11, 7, 1, 1, '#e89a3a');
+  rect(ctx, ox, 13, 7, 1, 1, '#e89a3a');
 }
 
 // ---- 잿불 언덕 ----

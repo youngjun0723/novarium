@@ -5,6 +5,7 @@ import type {
   Appearance,
   BattleCommandBody,
   BattleResponse,
+  DailyQuests,
   Element,
   Field,
   InventoryItem,
@@ -17,6 +18,7 @@ import type {
   PetStat,
   PetTrainResult,
   PurchaseResult,
+  QuestClaim,
   RestInfo,
   RestResult,
   ShopCode,
@@ -37,6 +39,7 @@ export type {
   BattleSpell,
   BattleStatus,
   BattleUnit,
+  DailyQuests,
   Element,
   Field,
   Grade,
@@ -55,6 +58,9 @@ export type {
   PetStat,
   PetTrainResult,
   PurchaseResult,
+  Quest,
+  QuestClaim,
+  QuestType,
   RestInfo,
   RestResult,
   ShopCode,
@@ -149,6 +155,18 @@ export const greenhouse = {
   /** 쉬기 (30초는 화면 연출 — 서버는 이 요청 한 번에 회복한다) */
   rest(): Promise<RestResult> {
     return http.post<RestResult>('/api/v1/students/me/rest', undefined);
+  },
+};
+
+export const quests = {
+  /** 오늘의 퀘스트 (처음 열면 서버가 진행도 0으로 만든다) */
+  daily(): Promise<DailyQuests> {
+    return http.get<DailyQuests>('/api/v1/quests/daily');
+  },
+
+  /** 보상 받기. 완료·날짜·중복 판정과 보너스는 서버가 한다 */
+  claim(questId: number): Promise<QuestClaim> {
+    return http.post<QuestClaim>(`/api/v1/quests/daily/${questId}/claim`, undefined);
   },
 };
 

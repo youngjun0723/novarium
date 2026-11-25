@@ -76,7 +76,10 @@ describe('맵 레지스트리', () => {
   });
 
   it('본관에 온실 쉼터 자리가 있고, 칸은 막혀 있으며 스폰에서 바로 옆까지 걸어갈 수 있다', () => {
-    expect(MAPS.hub.spots).toEqual([{ marker: 'greenhouse', kind: 'rest' }]);
+    expect(MAPS.hub.spots).toEqual([
+      { marker: 'greenhouse', kind: 'rest' },
+      { marker: 'board', kind: 'quests' },
+    ]);
     for (const id of ids) {
       const map = parsed[id];
       const seen = reachable(map.solid, map.spawn);
