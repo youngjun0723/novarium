@@ -1,5 +1,6 @@
 package com.novarium.pet.service;
 
+import com.novarium.common.event.GameEvent.PetFed;
 import com.novarium.common.event.GameEvent.PetHatched;
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.DataIntegrity;
@@ -122,6 +123,8 @@ public class PetService {
     Instant now = clock.instant();
     boolean grewUp = pet.feed(now, rule);
     int left = inventoryService.remove(student.getId(), FOOD, 1);
+    // 먹이를 실제로 쓴 뒤에만 (일일 퀘스트 M7-4a). 같은 트랜잭션이라 뒤에서 실패하면 진행도도 롤백
+    publisher.publishEvent(new PetFed(student.getId()));
     return new CareResponse(PetResponse.of(pet, now, rule), grewUp, left);
   }
 

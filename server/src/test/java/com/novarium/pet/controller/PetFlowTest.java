@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.novarium.common.event.GameEvent.PetFed;
 import com.novarium.inventory.domain.InventoryItem;
 import com.novarium.inventory.repository.InventoryRepository;
 import com.novarium.mission.domain.Mission;
@@ -25,6 +26,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -32,11 +35,13 @@ import org.springframework.test.web.servlet.ResultActions;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(MutableClock.Config.class)
+@RecordApplicationEvents
 class PetFlowTest {
 
   static final AtomicInteger SEQ = new AtomicInteger();
 
   @Autowired MockMvc mockMvc;
+  @Autowired ApplicationEvents events;
   @Autowired MutableClock clock;
   @Autowired StudentRepository studentRepository;
   @Autowired StudentBalance studentBalance;
@@ -243,6 +248,10 @@ class PetFlowTest {
                 .orElseThrow()
                 .getQuantity())
         .isEqualTo(1);
+    // 일일 퀘스트용 이벤트는 실제로 먹인 2번만 (거절된 시도는 발행하지 않음)
+    long studentId = p.studentId();
+    assertThat(events.stream(PetFed.class).filter(e -> e.studentId().equals(studentId)).count())
+        .isEqualTo(2);
   }
 
   @Test

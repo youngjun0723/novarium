@@ -96,3 +96,16 @@ balance:
     daily-limit: 5
     day-reset-hour: 4            # 하루는 04시에 바뀐다 (펫 쓰다듬기·일일 퀘스트와 같음)
     zone: Asia/Seoul
+  # 일일 퀘스트 (docs/03-시스템설계.md §9.2). 목표 횟수는 2026-11-25 결정
+  quest:
+    per-day: 3                   # 풀 4종 중 하루 3개 (학생·날짜 시드)
+    targets:
+      battle-win: 3
+      lesson: 1
+      pet-feed: 2
+      rest: 1
+    reward-stardust: 15          # 받은 퀘스트마다
+    reward-credits: 1
+    bonus-stardust: 30           # 그날 3개를 모두 받으면 한 번 더
+    day-reset-hour: 4
+    zone: Asia/Seoul

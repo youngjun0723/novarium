@@ -1,6 +1,7 @@
 package com.novarium.greenhouse.service;
 
 import com.novarium.battle.repository.BattleRepository;
+import com.novarium.common.event.GameEvent.Rested;
 import com.novarium.common.exception.BusinessException;
 import com.novarium.common.exception.ErrorCode;
 import com.novarium.greenhouse.config.RestBalance;
@@ -15,6 +16,7 @@ import com.novarium.student.repository.StudentRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,7 @@ public class RestService {
   private final EnergyRule energyRule;
   private final GrowthRule growthRule;
   private final Clock clock;
+  private final ApplicationEventPublisher publisher;
 
   public RestService(
       StudentRepository studentRepository,
@@ -39,13 +42,15 @@ public class RestService {
       RestBalance rest,
       StudentBalance studentBalance,
       GrowthBalance growthBalance,
-      Clock clock) {
+      Clock clock,
+      ApplicationEventPublisher publisher) {
     this.studentRepository = studentRepository;
     this.battleRepository = battleRepository;
     this.rest = rest;
     this.energyRule = studentBalance.energyRule();
     this.growthRule = growthBalance.rule();
     this.clock = clock;
+    this.publisher = publisher;
   }
 
   @Transactional(readOnly = true)
@@ -65,6 +70,8 @@ public class RestService {
     Instant now = clock.instant();
     LocalDate today = rest.dayOf(now);
     student.rest(today, rest.dailyLimit(), rest.energyCost(), now, energyRule, growthRule);
+    // 실제로 쉰 뒤에만 (일일 퀘스트 M7-4a)
+    publisher.publishEvent(new Rested(student.getId()));
     return new RestResponse(
         student.getHp(),
         student.getMp(),

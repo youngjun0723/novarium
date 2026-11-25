@@ -36,4 +36,10 @@ public sealed interface GameEvent {
 
   /** 진급 시험 전투에서 이겼다 (BattleService, kind = EXAM) */
   record ExamPassed(Long studentId) implements GameEvent {}
+
+  /** 펫에게 먹이를 줬다 (PetService.feed, 먹이를 실제로 쓴 경우만) — 일일 퀘스트 (M7-4a) */
+  record PetFed(Long studentId) implements GameEvent {}
+
+  /** 온실 쉼터에서 쉬었다 (RestService.rest, 실제로 회복한 경우만) — 일일 퀘스트 (M7-4a) */
+  record Rested(Long studentId) implements GameEvent {}
 }

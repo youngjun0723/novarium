@@ -74,6 +74,12 @@ public enum ErrorCode {
   REST_DAILY_LIMIT(HttpStatus.BAD_REQUEST, "오늘은 더 쉴 수 없습니다"),
   REST_NOT_NEEDED(HttpStatus.BAD_REQUEST, "이미 기운이 가득합니다"),
 
+  // 일일 퀘스트
+  QUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 퀘스트입니다"),
+  QUEST_EXPIRED(HttpStatus.BAD_REQUEST, "지난 날의 퀘스트입니다"),
+  QUEST_NOT_COMPLETED(HttpStatus.BAD_REQUEST, "아직 퀘스트를 끝내지 못했습니다"),
+  QUEST_ALREADY_CLAIMED(HttpStatus.CONFLICT, "이미 보상을 받은 퀘스트입니다"),
+
   // 진급 시험
   EXAM_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "아직 진급 시험을 볼 수 없습니다"),
 
