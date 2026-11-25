@@ -19,7 +19,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
  * 표준 구현을 써서 서명·만료 검증 실수를 줄인다.
  */
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, AuthLimitProperties.class})
 public class JwtConfig {
 
   @Bean

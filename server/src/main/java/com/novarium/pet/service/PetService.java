@@ -51,6 +51,7 @@ public class PetService {
   private final PetRule rule;
   private final EnergyRule energyRule;
   private final Clock clock;
+  private final OngoingBattles ongoingBattles;
 
   public PetService(
       StudentRepository studentRepository,
@@ -60,7 +61,8 @@ public class PetService {
       ApplicationEventPublisher publisher,
       PetBalance petBalance,
       StudentBalance studentBalance,
-      Clock clock) {
+      Clock clock,
+      OngoingBattles ongoingBattles) {
     this.studentRepository = studentRepository;
     this.petRepository = petRepository;
     this.inventoryService = inventoryService;
@@ -69,6 +71,7 @@ public class PetService {
     this.rule = petBalance.pet();
     this.energyRule = studentBalance.energyRule();
     this.clock = clock;
+    this.ongoingBattles = ongoingBattles;
   }
 
   @Transactional(readOnly = true)
@@ -115,11 +118,18 @@ public class PetService {
     return PetResponse.of(pet, now, rule);
   }
 
-  /** 먹이 1개를 쓴다. 펫 규칙(알이면 거부)을 먼저 적용하고, 먹이가 없으면 전부 롤백 */
+  /**
+   * 먹이 1개를 쓴다. 펫 규칙(알이면 거부)을 먼저 적용하고, 먹이가 없으면 전부 롤백.
+   *
+   * <p>전투가 진행 중이면 409: 먹이는 HP를 채우는데 전투가 끝날 때 전투 쪽 HP로 덮어써져 먹이만 사라진다 (M8-2 리뷰, 쉼터·물약과 같은 규칙)
+   */
   @Transactional
   public CareResponse feed(Long accountId, Long petId) {
     Student student = student(accountId);
     Pet pet = pet(student, petId);
+    if (ongoingBattles.exists(student.getId())) {
+      throw new BusinessException(ErrorCode.BATTLE_ALREADY_ONGOING);
+    }
     Instant now = clock.instant();
     boolean grewUp = pet.feed(now, rule);
     int left = inventoryService.remove(student.getId(), FOOD, 1);

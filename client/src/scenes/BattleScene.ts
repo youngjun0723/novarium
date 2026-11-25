@@ -552,6 +552,11 @@ export class BattleScene extends Phaser.Scene {
     try {
       const current = await battles.current();
       if (this.stale(gen)) return;
+      if (current.id !== this.battle.id) {
+        // 이 전투는 다른 곳에서 끝났고 지금 진행 중인 건 다른 전투다 (다른 탭이 새로 시작) — 엉뚱한 전투를 이어받지 않는다 (M8-2 리뷰)
+        await this.showEndedElsewhere(gen);
+        return;
+      }
       this.battle = current;
       this.units = current.units;
       this.syncSprites();

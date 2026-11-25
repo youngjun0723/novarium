@@ -4,3 +4,11 @@ novarium:
     secret: test-secret-test-secret-test-secret-0123456789
     # 통합 테스트에서 "옛 토큰 재사용 → 계정 토큰 전부 폐기"를 바로 확인하려고 유예 시간을 끈다
     refresh-reuse-grace: 0s
+  # 테스트들은 모두 127.0.0.1에서 수백 번 가입·로그인하므로 한도를 넉넉히. 제한 자체는 AuthRateLimitFlowTest가 낮춰서 확인
+  auth:
+    limit:
+      login-max-failures: 1000
+      ip-max-failures: 100000
+      login-window: 15m
+      signup-max-per-ip: 100000
+      signup-window: 1h

@@ -55,13 +55,13 @@ public class Student {
   @Column(name = "energy_updated_at", nullable = false)
   private Instant energyUpdatedAt;
 
-  /** 낙관적 락: 별가루·기력을 동시에 바꾸는 요청이 서로 덮어쓰지 않게 */
   /** 저장하는 경험치 상한 (오버플로 방지). 진급으로 Lv15까지 올리기에 충분히 크다 */
   static final int MAX_STORED_EXP = 9_999_999;
 
   /** V3 ck_student_credits와 같은 값 */
   public static final int MAX_CREDITS = 999;
 
+  /** 낙관적 락: 별가루·기력을 동시에 바꾸는 요청이 서로 덮어쓰지 않게 */
   @Version private long version;
 
   // ---- 성장 (docs/03-시스템설계.md §1, §5). 능력치는 GrowthRule로 계산하고 저장하지 않는다 ----

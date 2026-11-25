@@ -388,7 +388,7 @@ public class BattleService {
     return m.toBattleUnit(spell);
   }
 
-  /** 전투 시드 (62비트). 이후 판정은 이 시드의 SeededRandom이 맡아 재현할 수 있다 */
+  /** 전투 시드 (위 30비트 + 아래 31비트 = 61비트). 이후 판정은 이 시드의 SeededRandom이 맡아 재현할 수 있다 */
   private long newSeed() {
     return ((long) random.nextInt(1 << 30) << 32) | random.nextInt(Integer.MAX_VALUE);
   }

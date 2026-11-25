@@ -34,6 +34,14 @@ novarium:
     refresh-ttl: 14d
     # 회전으로 폐기된 리프레시 토큰이 이 안에 다시 오면 재시도로 보고 거절만 (지나면 탈취로 보고 전부 폐기)
     refresh-reuse-grace: 10s
+  # 로그인·가입 횟수 제한 (docs/04 §7). 서버 메모리에 센다 — 여러 대로 늘리면 Redis 같은 공용 저장소로
+  auth:
+    limit:
+      login-max-failures: 5      # 같은 (IP, 이메일)로 15분에 5번 틀리면 잠시 막음
+      ip-max-failures: 20        # 한 IP가 계정을 합쳐 15분에 20번 틀리면 그 IP를 막음
+      login-window: 15m
+      signup-max-per-ip: 10      # 한 IP가 1시간에 가입 시도 10번까지
+      signup-window: 1h
 
 management:
   endpoints:

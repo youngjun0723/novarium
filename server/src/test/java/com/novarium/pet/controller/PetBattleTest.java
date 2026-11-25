@@ -20,6 +20,8 @@ import com.novarium.battle.repository.BattleRepository;
 import com.novarium.battle.service.BattleService;
 import com.novarium.battle.service.BattleStateCodec;
 import com.novarium.common.random.SeededRandom;
+import com.novarium.inventory.domain.InventoryItem;
+import com.novarium.inventory.repository.InventoryRepository;
 import com.novarium.mission.domain.Mission;
 import com.novarium.mission.domain.StudentMission;
 import com.novarium.mission.repository.MissionRepository;
@@ -68,6 +70,7 @@ class PetBattleTest {
   @Autowired MissionRepository missionRepository;
   @Autowired StudentMissionRepository studentMissionRepository;
   @Autowired TransactionTemplate tx;
+  @Autowired InventoryRepository inventoryRepository;
 
   record Player(String token, Long studentId, Long accountId, String credentials) {}
 
@@ -143,6 +146,33 @@ class PetBattleTest {
             .header("Authorization", "Bearer " + p.token)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"field\":\"" + field + "\"}"));
+  }
+
+  /**
+   * 전투가 진행 중이면 먹이를 줄 수 없다 (M8-2 리뷰): 먹이는 HP를 채우지만, 전투가 끝날 때 전투 쪽 HP로 덮어써져 먹이만 사라진다. 쉼터·물약(전투 밖)과 같은
+   * 규칙.
+   */
+  @Test
+  void 진행_중인_전투가_있으면_먹이를_주지_않고_먹이도_그대로다() throws Exception {
+    Player p = newPlayer("FIRE");
+    Pet piko = hatchedPet(p, Species.PIKO, true);
+    InventoryItem food = InventoryItem.empty(p.studentId, "PET_FOOD");
+    food.add(3);
+    inventoryRepository.saveAndFlush(food);
+    fieldBattle(p, "ASHWIND_PLAINS").andExpect(status().isCreated());
+
+    mockMvc
+        .perform(
+            post("/api/v1/pets/" + piko.getId() + "/feed")
+                .header("Authorization", "Bearer " + p.token))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("BATTLE_ALREADY_ONGOING"));
+    assertThat(
+            inventoryRepository
+                .findById(new InventoryItem.Key(p.studentId, "PET_FOOD"))
+                .orElseThrow()
+                .getQuantity())
+        .isEqualTo(3);
   }
 
   @Test
