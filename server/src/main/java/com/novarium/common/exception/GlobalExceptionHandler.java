@@ -21,7 +21,13 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(BusinessException.class)
   ResponseEntity<ErrorResponse> handleBusiness(BusinessException e) {
     ErrorCode code = e.getErrorCode();
-    return ResponseEntity.status(code.status()).body(ErrorResponse.of(code, e.getDetails()));
+    ResponseEntity.BodyBuilder response = ResponseEntity.status(code.status());
+    // 429면 표준 Retry-After 헤더도 (클라이언트·프록시가 본문을 몰라도 기다릴 수 있게)
+    Object retryAfter = e.getDetails().get("retryAfterSeconds");
+    if (code == ErrorCode.TOO_MANY_ATTEMPTS && retryAfter != null) {
+      response.header("Retry-After", String.valueOf(retryAfter));
+    }
+    return response.body(ErrorResponse.of(code, e.getDetails()));
   }
 
   /**

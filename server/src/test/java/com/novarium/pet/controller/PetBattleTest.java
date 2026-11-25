@@ -175,6 +175,53 @@ class PetBattleTest {
         .isEqualTo(3);
   }
 
+  /** 훈련 성공도 HP를 채우므로 전투 중에는 같은 이유로 막는다 (M8-3 리뷰) */
+  @Test
+  void 진행_중인_전투가_있으면_훈련도_하지_않고_기력도_그대로다() throws Exception {
+    Player p = newPlayer("FIRE");
+    Pet piko = hatchedPet(p, Species.PIKO, true);
+    fieldBattle(p, "ASHWIND_PLAINS").andExpect(status().isCreated());
+    int energy = studentRepository.findById(p.studentId).orElseThrow().getEnergy();
+
+    mockMvc
+        .perform(
+            post("/api/v1/pets/" + piko.getId() + "/train")
+                .header("Authorization", "Bearer " + p.token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stat\":\"STR\"}"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("BATTLE_ALREADY_ONGOING"));
+    assertThat(studentRepository.findById(p.studentId).orElseThrow().getEnergy()).isEqualTo(energy);
+  }
+
+  /**
+   * 먹이는 학생 행의 version도 올린다 (M8-3 리뷰): 먹이의 '진행 중 전투 없음' 확인 직후 다른 탭에서 전투가 시작되면, 전투 시작도 학생 version을
+   * 올리므로(OPTIMISTIC_FORCE_INCREMENT) 둘 중 늦은 쪽이 낙관적 락 충돌(409)로 실패한다 — 먹이만 사라지는 일이 없다
+   */
+  @Test
+  void 먹이를_주면_학생_version이_올라_동시에_시작한_전투와_겹치지_않는다() throws Exception {
+    Player p = newPlayer("FIRE");
+    // 4시간 전에 부화해 배가 고픈 펫 (배도 HP도 가득이면 먹지 않으므로)
+    Instant now = clock.instant();
+    Pet hungry =
+        Pet.adopt(p.studentId, Species.PIKO, now.minus(Duration.ofHours(5)), petBalance.pet());
+    hungry.hatch(now.minus(Duration.ofHours(4)), petBalance.pet());
+    hungry.setInParty(true);
+    Pet piko = petRepository.saveAndFlush(hungry);
+    InventoryItem food = InventoryItem.empty(p.studentId, "PET_FOOD");
+    food.add(1);
+    inventoryRepository.saveAndFlush(food);
+    long before = studentRepository.findById(p.studentId).orElseThrow().getVersion();
+
+    mockMvc
+        .perform(
+            post("/api/v1/pets/" + piko.getId() + "/feed")
+                .header("Authorization", "Bearer " + p.token))
+        .andExpect(status().isOk());
+    assertThat(studentRepository.findById(p.studentId).orElseThrow().getVersion())
+        .isEqualTo(before + 1);
+  }
+
   @Test
   void 파티는_부화한_내_펫_최대_2마리로_통째로_바꾼다() throws Exception {
     Player p = newPlayer("FIRE");

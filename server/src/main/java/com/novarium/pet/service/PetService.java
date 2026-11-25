@@ -21,6 +21,8 @@ import com.novarium.student.config.StudentBalance;
 import com.novarium.student.domain.EnergyRule;
 import com.novarium.student.domain.Student;
 import com.novarium.student.repository.StudentRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
@@ -52,6 +54,7 @@ public class PetService {
   private final EnergyRule energyRule;
   private final Clock clock;
   private final OngoingBattles ongoingBattles;
+  private final EntityManager entityManager;
 
   public PetService(
       StudentRepository studentRepository,
@@ -62,7 +65,8 @@ public class PetService {
       PetBalance petBalance,
       StudentBalance studentBalance,
       Clock clock,
-      OngoingBattles ongoingBattles) {
+      OngoingBattles ongoingBattles,
+      EntityManager entityManager) {
     this.studentRepository = studentRepository;
     this.petRepository = petRepository;
     this.inventoryService = inventoryService;
@@ -72,6 +76,7 @@ public class PetService {
     this.energyRule = studentBalance.energyRule();
     this.clock = clock;
     this.ongoingBattles = ongoingBattles;
+    this.entityManager = entityManager;
   }
 
   @Transactional(readOnly = true)
@@ -130,6 +135,9 @@ public class PetService {
     if (ongoingBattles.exists(student.getId())) {
       throw new BusinessException(ErrorCode.BATTLE_ALREADY_ONGOING);
     }
+    // 위 확인과 커밋 사이에 다른 탭에서 전투가 시작될 수 있다. 먹이는 학생 행을 안 바꾸므로 학생 version을 강제로 올린다 — 전투 시작도 같은 행의
+    // version을 올리므로 겹치면 늦은 쪽이 낙관적 락 충돌(409)로 실패한다 (M7-3a 쉼터와 같은 방법, M8-3 리뷰)
+    entityManager.lock(student, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
     Instant now = clock.instant();
     boolean grewUp = pet.feed(now, rule);
     int left = inventoryService.remove(student.getId(), FOOD, 1);
@@ -152,6 +160,10 @@ public class PetService {
   public TrainResponse train(Long accountId, Long petId, PetStat stat) {
     Student student = student(accountId);
     Pet pet = pet(student, petId);
+    // 훈련 성공도 HP를 채우는데 전투가 끝날 때 덮어써진다 → 먹이와 같은 규칙 (M8-3 리뷰). 기력을 쓰므로 학생 version은 저절로 오른다
+    if (ongoingBattles.exists(student.getId())) {
+      throw new BusinessException(ErrorCode.BATTLE_ALREADY_ONGOING);
+    }
     Instant now = clock.instant();
     pet.checkTrainable(now, rule);
     student.spendEnergy(rule.trainEnergy(), now, energyRule);

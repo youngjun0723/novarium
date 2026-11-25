@@ -43,6 +43,11 @@ novarium:
       signup-max-per-ip: 10      # 한 IP가 1시간에 가입 시도 10번까지
       signup-window: 1h
 
+server:
+  # 내부망 리버스 프록시(127.x·10.x·172.16~31.x·192.168.x)가 보낸 X-Forwarded-For만 믿어 원격 주소로 쓴다 (로그인 횟수 제한이 사용자별로 세도록).
+  # 외부에서 직접 온 요청의 헤더는 무시된다 — 운영에서는 서버를 프록시 뒤에만 둔다 (M8-4)
+  forward-headers-strategy: native
+
 management:
   endpoints:
     web:

@@ -88,6 +88,25 @@ class AuthRateLimiterTest {
   }
 
   @Test
+  void 다시_시도할_때까지_남은_초는_올림이다() {
+    fail("1.1.1.1", "a@x.dev", 5);
+    clock.advance(Duration.ofMinutes(14).plusMillis(58_500)); // 1.5초 남음
+    assertThatThrownBy(() -> limiter.checkLogin("1.1.1.1", "a@x.dev"))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.getDetails().get("retryAfterSeconds")).isEqualTo(2L));
+  }
+
+  @Test
+  void 기록_수에_상한이_있어_주소를_바꿔_가며_보내도_메모리가_끝없이_늘지_않는다() {
+    AuthRateLimiter small = new AuthRateLimiter(props, clock, 100);
+    for (int i = 0; i < 300; i++) {
+      small.loginFailed("10.0." + (i / 250) + "." + (i % 250), "u" + i + "@x.dev");
+    }
+    assertThat(small.trackedKeys()).isLessThanOrEqualTo(100);
+  }
+
+  @Test
   void 지난_기록은_치워서_메모리가_쌓이지_않는다() {
     for (int i = 0; i < 50; i++) fail("9.9.9." + i, "a@x.dev", 1);
     assertThat(limiter.trackedKeys()).isGreaterThanOrEqualTo(50);

@@ -1,6 +1,7 @@
 package com.novarium.auth.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,7 +54,8 @@ class AuthRateLimitFlowTest {
     call("login", "10.0.0.2", "limit@novarium.dev", "password123")
         .andExpect(status().isTooManyRequests())
         .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"))
-        .andExpect(jsonPath("$.details.retryAfterSeconds").isNumber());
+        .andExpect(jsonPath("$.details.retryAfterSeconds").isNumber())
+        .andExpect(header().exists("Retry-After"));
     // 다른 IP(본인)는 막히지 않는다 — 공격자가 남의 계정을 잠글 수 없게
     call("login", "10.0.0.3", "limit@novarium.dev", "password123").andExpect(status().isOk());
   }
