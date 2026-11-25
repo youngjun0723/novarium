@@ -6,6 +6,8 @@ import type {
   BattleCommandBody,
   BattleResponse,
   DailyQuests,
+  DormPlacementBody,
+  DormRoom,
   Element,
   Field,
   InventoryItem,
@@ -40,10 +42,15 @@ export type {
   BattleStatus,
   BattleUnit,
   DailyQuests,
+  DormFurniture,
+  DormPlacement,
+  DormPlacementBody,
+  DormRoom,
   Element,
   Field,
   Grade,
   InventoryItem,
+  ItemTheme,
   ItemType,
   LessonResult,
   LessonStart,
@@ -155,6 +162,18 @@ export const greenhouse = {
   /** 쉬기 (30초는 화면 연출 — 서버는 이 요청 한 번에 회복한다) */
   rest(): Promise<RestResult> {
     return http.post<RestResult>('/api/v1/students/me/rest', undefined);
+  },
+};
+
+export const dorm = {
+  /** 내 방 (처음이면 서버가 빈 방을 만든다) */
+  room(): Promise<DormRoom> {
+    return http.get<DormRoom>('/api/v1/dorm/room');
+  },
+
+  /** 배치 전체 저장. 읽었던 version을 함께 보낸다 — 그 사이 다른 곳에서 저장했으면 409. 범위·겹침·보유는 서버가 판정 */
+  save(version: number, placements: readonly DormPlacementBody[]): Promise<DormRoom> {
+    return http.put<DormRoom>('/api/v1/dorm/room', { version, placements });
   },
 };
 

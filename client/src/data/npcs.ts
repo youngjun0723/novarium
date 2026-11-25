@@ -88,4 +88,20 @@ export const NPCS: readonly NpcDef[] = [
       '배고픈 아이는 싸우러 못 나가. 먹이를 주면 기운도 금방 돌아와!',
     ],
   },
+  {
+    code: 'rosalyn',
+    name: '로살린',
+    title: '가구점 주인',
+    map: 'dorm',
+    marker: 'npc-rosalyn',
+    shop: 'ROSALYN_FURNITURE',
+    appearance: { skin: 2, hair: 3, outfit: 4 },
+    element: 'NATURE',
+    lines: [
+      '어머, 새 얼굴이네! 기숙사 별채에 온 걸 환영해. 난 로살린, 가구점 주인이야.',
+      '방은 사는 사람을 닮는대. 러그 하나만 깔아도 분위기가 확 달라진다니까?',
+      '네 방은 위쪽 벽, 왼쪽에서 두 번째 문이야. 가구를 사면 방에서 마음대로 놓아 봐!',
+      '아, 불·서리 깃발은 마을 상점에 있어. 나무·폭풍 깃발은 여기서!',
+    ],
+  },
 ];

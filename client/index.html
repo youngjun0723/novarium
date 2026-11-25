@@ -246,6 +246,33 @@
         flex: 0 0 auto;
         font: inherit;
       }
+      /* 기숙사 내 방: 오른쪽 패널 (방은 왼쪽 캔버스) */
+      #ui .panel.dorm {
+        right: 2%;
+        top: 4%;
+        width: 40%;
+        max-height: 92%;
+        overflow-y: auto;
+        padding: calc(var(--px) * 3px);
+      }
+      #ui .panel.dorm p {
+        margin: 0;
+      }
+      #ui .panel.dorm ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        text-align: left;
+      }
+      #ui .panel.dorm li {
+        border-top: 1px solid #3a3466;
+        padding: calc(var(--px) * 1px) 0;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #ui .panel.dorm li.held {
+        background: #3a3466;
+      }
       /* 온실 쉼터: 아래쪽 패널 + 30초 진행 막대 */
       #ui .panel.rest {
         left: 50%;

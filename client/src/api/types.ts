@@ -255,7 +255,7 @@ export type ItemType = 'CONSUMABLE' | 'STAFF' | 'FOOD' | 'FURNITURE';
 
 /** 가구 테마 (서버 ItemTheme). 가구가 아니면 COMMON */
 export type ItemTheme = 'COMMON' | 'FIRE' | 'FROST' | 'NATURE' | 'STORM';
-export type ShopCode = 'EMBER_FORGE' | 'FROST_WORKSHOP' | 'NURSERY';
+export type ShopCode = 'EMBER_FORGE' | 'FROST_WORKSHOP' | 'NURSERY' | 'ROSALYN_FURNITURE';
 
 export interface ShopItem {
   code: string;
@@ -280,6 +280,45 @@ export interface PurchaseResult {
   /** 산 뒤 가진 개수 */
   owned: number;
   stardust: number;
+}
+
+/** 방에 놓인 가구. width·height는 회전 0도 기준 크기 */
+export interface DormPlacement {
+  itemCode: string;
+  name: string;
+  x: number;
+  y: number;
+  rotation: number;
+  width: number;
+  height: number;
+}
+
+/** 가진 가구 (가방 개수와 그중 방에 놓은 수 — 놓아도 가방에서 줄지 않는다) */
+export interface DormFurniture {
+  itemCode: string;
+  name: string;
+  width: number;
+  height: number;
+  theme: ItemTheme;
+  owned: number;
+  placed: number;
+}
+
+/** 내 방 (M7-5a). version은 저장할 때 돌려보낸다 (다르면 409) */
+export interface DormRoom {
+  width: number;
+  height: number;
+  version: number;
+  placements: DormPlacement[];
+  furniture: DormFurniture[];
+}
+
+/** 저장할 배치 하나. (x, y)는 왼쪽 위 칸, rotation 0·90·180·270 */
+export interface DormPlacementBody {
+  itemCode: string;
+  x: number;
+  y: number;
+  rotation: number;
 }
 
 export interface InventoryItem {

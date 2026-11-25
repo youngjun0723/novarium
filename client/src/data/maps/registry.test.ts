@@ -7,8 +7,14 @@ const ids = Object.keys(MAPS) as MapId[];
 const parsed = Object.fromEntries(ids.map((id) => [id, parseMap(MAPS[id].rows, MAPS[id].legend)]));
 
 describe('맵 레지스트리', () => {
-  it('본관, MVP 마을 2곳, 들판 2곳이 있다', () => {
-    expect([...ids].sort()).toEqual(['ashwind', 'ember', 'frost', 'frostmist', 'hub']);
+  it('본관, MVP 마을 2곳, 들판 2곳, 기숙사 별채가 있다', () => {
+    expect([...ids].sort()).toEqual(['ashwind', 'dorm', 'ember', 'frost', 'frostmist', 'hub']);
+  });
+
+  it('본관 ↔ 기숙사 별채를 왕복할 수 있고, 별채에 내 방 문이 있다', () => {
+    expect(Object.values(MAPS.hub.links).some((l) => l.to === 'dorm')).toBe(true);
+    expect(Object.values(MAPS.dorm.links).some((l) => l.to === 'hub')).toBe(true);
+    expect(MAPS.dorm.spots).toEqual([{ marker: 'room', kind: 'room' }]);
   });
 
   it.each(ids)('%s: 모든 문 링크의 마커가 맵에 있고 밟을 수 있다', (id) => {

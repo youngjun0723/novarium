@@ -5,8 +5,14 @@ import { MAPS } from './maps';
 import { NPCS } from './npcs';
 
 describe('NPC 레지스트리', () => {
-  it('학교장, MVP 마을 수호관 2명, 돌봄소 조교가 있다', () => {
-    expect(NPCS.map((n) => n.code).sort()).toEqual(['dorkan', 'pippin', 'principal', 'seira']);
+  it('학교장, MVP 마을 수호관 2명, 돌봄소 조교, 가구점 주인이 있다', () => {
+    expect(NPCS.map((n) => n.code).sort()).toEqual([
+      'dorkan',
+      'pippin',
+      'principal',
+      'rosalyn',
+      'seira',
+    ]);
   });
 
   it('상점: 도르칸은 잿불 대장간, 세이라는 서리 공방, 피핀은 돌봄소 먹이 (docs/03 §7.2)', () => {
@@ -16,6 +22,7 @@ describe('NPC 레지스트리', () => {
       dorkan: 'EMBER_FORGE',
       seira: 'FROST_WORKSHOP',
       pippin: 'NURSERY',
+      rosalyn: 'ROSALYN_FURNITURE',
     });
   });
 

@@ -43,7 +43,10 @@ export const Tile = {
   SIGNPOST_FROST_W: 34,
   // 본관 서쪽 벽의 온실 쉼터 유리문 (M7-3b)
   GREENHOUSE_DOOR: 35,
+  // 기숙사 별채 (M7-5b): 본관 ↔ 별채 나무 아치문, 학생 방 문
+  DORM_ARCH: 36,
+  ROOM_DOOR: 37,
 } as const;
 
-export const TILE_COUNT = 36;
+export const TILE_COUNT = 38;
 export const TILE_SIZE = 16;

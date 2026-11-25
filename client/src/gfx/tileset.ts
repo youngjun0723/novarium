@@ -241,6 +241,29 @@ function signpost(ctx: Ctx, ox: number, base: (c: Ctx, o: number) => void, west 
   rect(ctx, ox, west ? 4 : 11, 5, 1, 1, '#f2e2c0');
 }
 
+/** 본관 동쪽 벽 ↔ 기숙사 별채를 잇는 나무 아치문 (밟으면 이동) */
+function dormArch(ctx: Ctx, ox: number) {
+  wall(ctx, ox);
+  rect(ctx, ox, 3, 3, 10, 13, '#4a3020');
+  rect(ctx, ox, 4, 2, 8, 1, '#4a3020');
+  rect(ctx, ox, 4, 4, 8, 12, '#2a1c14');
+  rect(ctx, ox, 5, 5, 6, 11, '#3a2618');
+  rect(ctx, ox, 7, 6, 2, 2, '#f2d860');
+  rect(ctx, ox, 2, 3, 1, 13, '#8a5a32');
+  rect(ctx, ox, 13, 3, 1, 13, '#8a5a32');
+}
+
+/** 기숙사 학생 방 문 (닫힌 나무 문 + 별 문패) */
+function roomDoor(ctx: Ctx, ox: number) {
+  wall(ctx, ox);
+  rect(ctx, ox, 3, 3, 10, 13, '#5a3a22');
+  rect(ctx, ox, 4, 4, 8, 12, '#8a5a32');
+  rect(ctx, ox, 4, 9, 8, 1, '#6a4a2a');
+  rect(ctx, ox, 6, 5, 4, 3, '#f2d860');
+  rect(ctx, ox, 7, 6, 2, 1, '#8a5a32');
+  rect(ctx, ox, 10, 11, 1, 2, '#f2d860');
+}
+
 /** 타일셋 텍스처를 한 번 만들어 둔다 (가로로 TILE_COUNT칸) */
 export function ensureTileset(scene: Phaser.Scene): string {
   if (scene.textures.exists(TILESET_KEY)) return TILESET_KEY;
@@ -265,6 +288,8 @@ export function ensureTileset(scene: Phaser.Scene): string {
   podium(ctx, at(Tile.PODIUM));
   board(ctx, at(Tile.BOARD));
   greenhouseDoor(ctx, at(Tile.GREENHOUSE_DOOR));
+  dormArch(ctx, at(Tile.DORM_ARCH));
+  roomDoor(ctx, at(Tile.ROOM_DOOR));
 
   emberGround(ctx, at(Tile.EMBER_GROUND), false);
   emberGround(ctx, at(Tile.EMBER_GROUND_ALT), true);

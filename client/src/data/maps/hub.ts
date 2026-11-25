@@ -13,7 +13,7 @@ export const HUB_MAP: readonly string[] = [
   '#.........~~~1122~~~.........#',
   '#..P......~~~3344~~~......P..#',
   '#.........~~~~~~~~~~.........#',
-  'G............................#',
+  'G..........................Dd#',
   '#.............E..............#',
   '#..P..........HH..........P..#',
   '#............................#',
@@ -50,4 +50,7 @@ export const HUB_LEGEND: Legend = {
   K: { tile: floor, solid: true, marker: 'npc-pippin' },
   // 온실 쉼터 유리문 (말 걸듯 다가가 Space·E로 들어간다)
   G: { tile: Tile.GREENHOUSE_DOOR, solid: true, marker: 'greenhouse' },
+  // 동쪽 벽 바로 안쪽의 기숙사 별채 아치문 (마을 이동문처럼 테두리 안 칸, 밟으면 이동, M7-5b)과 별채에서 돌아오면 서는 자리
+  d: { tile: Tile.DORM_ARCH, solid: false, marker: 'door-dorm' },
+  D: { tile: floor, solid: false, marker: 'arrive-dorm' },
 };

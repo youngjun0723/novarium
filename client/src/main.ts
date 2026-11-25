@@ -4,6 +4,7 @@ import { AvatarScene } from './scenes/AvatarScene';
 import { BattleScene } from './scenes/BattleScene';
 import { LessonScene } from './scenes/LessonScene';
 import { BootScene } from './scenes/BootScene';
+import { DormScene } from './scenes/DormScene';
 import { TransitionScene } from './scenes/TransitionScene';
 import { WorldScene } from './scenes/WorldScene';
 import { LoginScene } from './scenes/LoginScene';
@@ -39,6 +40,7 @@ const game = new Phaser.Game({
     LessonScene,
     NurseryScene,
     RestScene,
+    DormScene,
     TransitionScene,
   ],
 });

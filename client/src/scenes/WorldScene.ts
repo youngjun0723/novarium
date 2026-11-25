@@ -31,6 +31,7 @@ import { TILE_SIZE } from '../world/tiles';
 import type { BattleData } from './BattleScene';
 import type { LessonData } from './LessonScene';
 import type { NurseryData } from './NurseryScene';
+import type { DormData } from './DormScene';
 import type { RestData } from './RestScene';
 import type { TitleData } from './TitleScene';
 import type { TransitionScene } from './TransitionScene';
@@ -415,7 +416,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private useSpot(kind: SpotKind): void {
-    if (kind === 'rest') this.enterGreenhouse();
+    if (kind === 'rest') this.enterScene('Rest');
+    else if (kind === 'room') this.enterScene('Dorm');
     else this.openQuestBoard();
   }
 
@@ -438,16 +440,15 @@ export class WorldScene extends Phaser.Scene {
     }).load();
   }
 
-  /** 온실 쉼터 문: 들어가면 쉼터 화면 (쉬는 건 그 안에서 고른다) */
-  private enterGreenhouse(): void {
+  /** 온실 쉼터 문·기숙사 내 방 문: 들어가면 그 화면 (나오면 이 자리로 돌아온다) */
+  private enterScene(key: 'Rest' | 'Dorm'): void {
     const player = this.player;
     if (!player || this.leaving) return;
     this.leaving = true;
     player.setVelocity(0, 0);
     this.hud.closePanels();
-    this.scene.start('Rest', {
-      back: { map: this.def.id, at: { x: player.x, y: player.y } },
-    } satisfies RestData);
+    const data = { back: { map: this.def.id, at: { x: player.x, y: player.y } } };
+    this.scene.start(key, data satisfies RestData & DormData);
   }
 
   private drawBubble(x: number, y: number): void {

@@ -2,19 +2,20 @@
 import type { Element, Field } from '../../api';
 import type { MapLink } from '../../world/links';
 import { ASHWIND_LEGEND, ASHWIND_MAP } from './ashwind';
+import { DORM_LEGEND, DORM_MAP } from './dorm';
 import type { Legend } from '../../world/tilemap';
 import { EMBER_LEGEND, EMBER_MAP } from './ember';
 import { FROST_LEGEND, FROST_MAP } from './frost';
 import { FROSTMIST_LEGEND, FROSTMIST_MAP } from './frostmist';
 import { HUB_LEGEND, HUB_MAP } from './hub';
 
-export type MapId = 'hub' | 'ember' | 'frost' | 'ashwind' | 'frostmist';
+export type MapId = 'hub' | 'ember' | 'frost' | 'ashwind' | 'frostmist' | 'dorm';
 
 /** src/fx/ambient.ts의 분위기 이펙트 이름 (데이터는 pixelfx를 직접 모른다) */
 export type AmbientKey = 'torch' | 'brazier' | 'blizzard' | 'aurora';
 
-/** rest = 온실 쉼터 문, quests = 게시판 부엉이 '노트'의 퀘스트 게시판 */
-export type SpotKind = 'rest' | 'quests';
+/** rest = 온실 쉼터 문, quests = 게시판 부엉이 '노트'의 퀘스트 게시판, room = 기숙사 내 방 문 */
+export type SpotKind = 'rest' | 'quests' | 'room';
 
 export interface MapDef {
   id: MapId;
@@ -43,6 +44,7 @@ export const MAPS: Readonly<Record<MapId, MapDef>> = {
     links: {
       'door-fire': { to: 'ember', arrive: 'spawn' },
       'door-frost': { to: 'frost', arrive: 'spawn' },
+      'door-dorm': { to: 'dorm', arrive: 'spawn' },
     },
     spots: [
       { marker: 'greenhouse', kind: 'rest' },
@@ -85,6 +87,14 @@ export const MAPS: Readonly<Record<MapId, MapDef>> = {
     legend: ASHWIND_LEGEND,
     links: { 'door-town': { to: 'ember', arrive: 'arrive-field' } },
     encounter: { field: 'ASHWIND_PLAINS', marker: 'symbol', element: 'FIRE' },
+  },
+  dorm: {
+    id: 'dorm',
+    title: '기숙사 별채',
+    rows: DORM_MAP,
+    legend: DORM_LEGEND,
+    links: { 'door-hub': { to: 'hub', arrive: 'arrive-dorm' } },
+    spots: [{ marker: 'room', kind: 'room' }],
   },
   frostmist: {
     id: 'frostmist',

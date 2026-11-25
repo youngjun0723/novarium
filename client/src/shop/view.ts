@@ -7,6 +7,7 @@ export const SHOP_NAMES: Readonly<Record<ShopCode, string>> = {
   EMBER_FORGE: '잿불 대장간',
   FROST_WORKSHOP: '서리 공방',
   NURSERY: '돌봄소 먹이',
+  ROSALYN_FURNITURE: '로살린 가구점',
 };
 
 /** 아이템 한 줄 설명 (수치는 서버 응답 그대로) */
