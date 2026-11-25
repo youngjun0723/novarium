@@ -1,16 +1,18 @@
 import Phaser from 'phaser';
-import { ApiError, battles, type Element, type Student } from '../api';
+import { ApiError, battles, type Student } from '../api';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { MAPS, type MapDef, type MapId } from '../data/maps';
 import { NPCS, type NpcDef } from '../data/npcs';
 import { AMBIENT } from '../fx/ambient';
 import { FxLayer } from '../fx/FxLayer';
 import { PLAYER_HEIGHT, playerTexture } from '../gfx/playerTexture';
+import { SHOP_NAMES } from '../shop/view';
 import { SYMBOL_SIZE, symbolTexture } from '../gfx/symbolTexture';
 import { ensureTileset } from '../gfx/tileset';
 import { DialogBox } from '../ui/dialogBox';
 import { MissionTalk } from '../ui/missionTalk';
 import { Panel } from '../ui/overlay';
+import { ShopPanel } from '../ui/shopPanel';
 import { StatusHud } from '../ui/statusHud';
 import { findTalkTarget } from '../world/interaction';
 import { linkAt, linkIndex, markerPoint, type LinkIndex } from '../world/links';
@@ -28,6 +30,7 @@ import { TILE_SIZE } from '../world/tiles';
 import type { BattleData } from './BattleScene';
 import type { LessonData } from './LessonScene';
 import type { NurseryData } from './NurseryScene';
+import type { RestData } from './RestScene';
 import type { TitleData } from './TitleScene';
 import type { TransitionScene } from './TransitionScene';
 
@@ -94,6 +97,8 @@ export class WorldScene extends Phaser.Scene {
   /** 이 장소의 분위기 이펙트 레이어. 씬이 다시 시작될 때마다 새로 만든다 */
   private fxLayers: FxLayer[] = [];
   private npcs: { code: string; x: number; y: number; def: NpcDef }[] = [];
+  /** 다가가서 쓰는 시설 (온실 쉼터 문) */
+  private places: { code: string; x: number; y: number; kind: 'rest' }[] = [];
   private dialog!: DialogBox;
   private talkKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 말 걸 수 있는 NPC 머리 위의 말풍선 */
@@ -125,6 +130,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.addAmbience(width, height);
     this.spawnNpcs();
+    this.placeSpots();
     this.spawnSymbols();
     this.dialog = new DialogBox(this);
     this.bubble = this.add.graphics().setDepth(4000);
@@ -249,6 +255,19 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  /** 시설 자리 (칸은 맵 데이터에서 이미 막혀 있다). 말풍선·Space는 NPC와 같게 */
+  private placeSpots(): void {
+    this.places = (this.def.spots ?? []).map((spot) => {
+      const p = markerPoint(this.map, spot.marker);
+      return {
+        code: `spot:${spot.marker}`,
+        x: p.x * TILE_SIZE + TILE_SIZE / 2,
+        y: p.y * TILE_SIZE + TILE_SIZE - 2,
+        kind: spot.kind,
+      };
+    });
+  }
+
   /**
    * 대화 처리. 대화 중이면 true를 돌려 이동을 막는다.
    * 가까운 NPC 머리 위에 말풍선을 띄우고, Space·Enter·E로 말을 걸거나 다음 줄로 넘긴다.
@@ -261,10 +280,18 @@ export class WorldScene extends Phaser.Scene {
       return this.dialog.isOpen;
     }
     if (!this.player || this.leaving) return false;
-    const target = findTalkTarget({ x: this.player.x, y: this.player.y }, this.npcs, 24);
+    const target = findTalkTarget(
+      { x: this.player.x, y: this.player.y },
+      [...this.npcs, ...this.places],
+      24,
+    );
     this.bubble.clear();
     if (!target) return false;
     this.drawBubble(target.x, target.y - PLAYER_HEIGHT + 2);
+    if ('kind' in target) {
+      if (pressed) this.enterGreenhouse();
+      return pressed;
+    }
     if (pressed) {
       const def = target.def;
       this.dialog.open(`${def.title} ${def.name}`, def.lines, () => this.afterTalk(def));
@@ -287,14 +314,10 @@ export class WorldScene extends Phaser.Scene {
     const release = () => {
       if (alive()) this.leaving = false;
     };
-    this.hud.closeMissions();
+    this.hud.closePanels();
     void new MissionTalk(this, def, {
       done: release,
-      nothing: () => {
-        if (def.classroom) this.offerClassroom(def, def.classroom);
-        else if (def.nursery) this.offerNursery(def);
-        else release();
-      },
+      nothing: () => this.offerVisit(def, release),
       examStarted: (battle) => {
         const student = this.student;
         if (!student) {
@@ -315,73 +338,91 @@ export class WorldScene extends Phaser.Scene {
     }).start();
   }
 
-  /** 수호관 대화가 끝나면 강의실로 갈지 묻는다. 고르는 동안은 움직이지 않는다 */
-  private offerClassroom(def: NpcDef, element: Element): void {
+  /**
+   * 대화가 끝나면 이 NPC에게서 할 수 있는 것(강의실·돌봄소·상점)을 고르게 한다.
+   * 고르는 동안·상점을 보는 동안은 움직이지 않는다. 할 게 없으면 release
+   */
+  private offerVisit(def: NpcDef, release: () => void): void {
     const player = this.player;
     if (!player) return;
+    const back: WorldData = { map: this.def.id, at: { x: player.x, y: player.y } };
+    // 상점을 닫거나 '다음에'를 고르면 HUD 잠금을 풀고 다시 걷게 한다
+    const done = () => {
+      this.hud.setLocked(false);
+      release();
+    };
+    const choices: { label: string; go: () => void }[] = [];
+    const element = def.classroom;
+    if (element) {
+      choices.push({
+        label: '수업 듣기',
+        go: () =>
+          this.scene.start('Lesson', { element, teacher: def.name, back } satisfies LessonData),
+      });
+    }
+    if (def.nursery) {
+      choices.push({
+        label: '돌봄소 가기',
+        go: () => this.scene.start('Nursery', { back } satisfies NurseryData),
+      });
+    }
+    const shop = def.shop;
+    if (shop) choices.push({ label: SHOP_NAMES[shop], go: () => this.openShop(shop, done) });
+    if (choices.length === 0) {
+      release();
+      return;
+    }
+    // 고르는 동안·상점을 보는 동안은 HUD 패널(가방·미션)이 겹치지 않게 잠근다
+    this.hud.setLocked(true);
     this.leaving = true;
     player.setVelocity(0, 0);
     const panel = new Panel(this, 'center');
-    panel.add('p', { textContent: `${def.name}의 강의실에서 수업을 들을까?` });
+    panel.add('p', { textContent: `${def.title} ${def.name}: 무엇을 할까?` });
     const row = panel.add('div', { className: 'row' });
     let chosen = false;
-    panel.button(
-      '수업 듣기',
-      () => {
-        // 두 번 눌러도 씬을 한 번만 시작한다
-        if (chosen) return;
-        chosen = true;
-        this.scene.start('Lesson', {
-          element,
-          teacher: def.name,
-          back: { map: this.def.id, at: { x: player.x, y: player.y } },
-        } satisfies LessonData);
-      },
-      'primary',
-      row,
-    );
+    for (const choice of choices) {
+      panel.button(
+        choice.label,
+        () => {
+          // 두 번 눌러도 한 번만 (씬 시작·상점 열기)
+          if (chosen) return;
+          chosen = true;
+          panel.root.remove();
+          choice.go();
+        },
+        'primary',
+        row,
+      );
+    }
     panel.button(
       '다음에',
       () => {
         panel.root.remove();
-        this.leaving = false;
+        done();
       },
       '',
       row,
     );
   }
 
-  /** 돌봄소 조교와 대화가 끝나면 돌봄소에 갈지 묻는다 */
-  private offerNursery(def: NpcDef): void {
+  /** 상점 패널. 닫으면 다시 걸을 수 있다 */
+  private openShop(shop: NonNullable<NpcDef['shop']>, release: () => void): void {
+    void new ShopPanel(this, shop, SHOP_NAMES[shop], {
+      changed: () => void this.hud.load(),
+      closed: release,
+    }).load();
+  }
+
+  /** 온실 쉼터 문: 들어가면 쉼터 화면 (쉬는 건 그 안에서 고른다) */
+  private enterGreenhouse(): void {
     const player = this.player;
-    if (!player) return;
+    if (!player || this.leaving) return;
     this.leaving = true;
     player.setVelocity(0, 0);
-    const panel = new Panel(this, 'center');
-    panel.add('p', { textContent: `${def.title} ${def.name}: 돌봄소에 들어가 볼래?` });
-    const row = panel.add('div', { className: 'row' });
-    let chosen = false;
-    panel.button(
-      '돌봄소 가기',
-      () => {
-        if (chosen) return;
-        chosen = true;
-        this.scene.start('Nursery', {
-          back: { map: this.def.id, at: { x: player.x, y: player.y } },
-        } satisfies NurseryData);
-      },
-      'primary',
-      row,
-    );
-    panel.button(
-      '다음에',
-      () => {
-        panel.root.remove();
-        this.leaving = false;
-      },
-      '',
-      row,
-    );
+    this.hud.closePanels();
+    this.scene.start('Rest', {
+      back: { map: this.def.id, at: { x: player.x, y: player.y } },
+    } satisfies RestData);
   }
 
   private drawBubble(x: number, y: number): void {

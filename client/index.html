@@ -205,6 +205,60 @@
         padding-top: calc(var(--px) * 2px);
         margin-top: calc(var(--px) * 2px);
       }
+      /* 상점·가방: 가운데 목록 (M7-3b) */
+      #ui .panel.shop,
+      #ui .panel.bag {
+        width: 78%;
+        max-height: 88%;
+      }
+      #ui .panel.shop ul,
+      #ui .panel.bag ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: 60vh;
+        overflow-y: auto;
+        text-align: left;
+      }
+      #ui .panel.shop li,
+      #ui .panel.bag li {
+        border-top: 1px solid #3a3466;
+        padding: calc(var(--px) * 1px) 0;
+      }
+      #ui .panel.bag li.row,
+      #ui .panel.shop li .row {
+        align-items: center;
+        justify-content: space-between;
+      }
+      #ui input.qty {
+        width: 3.5em;
+        flex: 0 0 auto;
+        font: inherit;
+      }
+      /* 온실 쉼터: 아래쪽 패널 + 30초 진행 막대 */
+      #ui .panel.rest {
+        left: 50%;
+        bottom: 4%;
+        width: 70%;
+        transform: translateX(-50%);
+        padding: calc(var(--px) * 3px);
+      }
+      #ui .panel.rest p {
+        margin: 0;
+      }
+      #ui .progress {
+        height: calc(var(--px) * 3px);
+        background: #1c1a30;
+        border: 1px solid #3a3466;
+      }
+      #ui .progress[hidden] {
+        display: none;
+      }
+      #ui .progress > div {
+        height: 100%;
+        width: 0;
+        background: #7ac74a;
+      }
       #ui .panel.place-name {
         left: 50%;
         top: 20%;

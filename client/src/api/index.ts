@@ -7,6 +7,7 @@ import type {
   BattleResponse,
   Element,
   Field,
+  InventoryItem,
   LessonResult,
   LessonStart,
   MissionInfo,
@@ -15,10 +16,16 @@ import type {
   PetInfo,
   PetStat,
   PetTrainResult,
+  PurchaseResult,
+  RestInfo,
+  RestResult,
+  ShopCode,
+  ShopItem,
   Species,
   SpellInfo,
   Student,
   TokenResponse,
+  UseResult,
 } from './types';
 
 export { ApiError } from './http';
@@ -33,6 +40,8 @@ export type {
   Element,
   Field,
   Grade,
+  InventoryItem,
+  ItemType,
   LessonResult,
   LessonStart,
   MissionInfo,
@@ -45,9 +54,15 @@ export type {
   PetStage,
   PetStat,
   PetTrainResult,
+  PurchaseResult,
+  RestInfo,
+  RestResult,
+  ShopCode,
+  ShopItem,
   Species,
   SpellInfo,
   Student,
+  UseResult,
 } from './types';
 
 function safeLocalStorage(): Storage | null {
@@ -93,6 +108,47 @@ export const students = {
 
   create(name: string, mainElement: Element, appearance: Appearance): Promise<Student> {
     return http.post<Student>('/api/v1/students', { name, mainElement, appearance });
+  },
+
+  /** 지팡이 장착 (null = 해제). 레벨·학년 조건은 서버가 확인한다. 응답은 바뀐 학생 정보 */
+  equip(itemCode: string | null): Promise<Student> {
+    return http.put<Student>('/api/v1/students/me/equipment', { itemCode });
+  },
+};
+
+export const shops = {
+  /** 진열 순서대로 */
+  items(shop: ShopCode): Promise<ShopItem[]> {
+    return http.get<ShopItem[]>(`/api/v1/shops/${shop}/items`);
+  },
+
+  /** 값은 서버가 정한다 (별가루 차감·가방 증가가 한 트랜잭션) */
+  purchase(shop: ShopCode, itemCode: string, quantity: number): Promise<PurchaseResult> {
+    return http.post<PurchaseResult>(`/api/v1/shops/${shop}/purchase`, { itemCode, quantity });
+  },
+};
+
+export const inventory = {
+  /** 가진 아이템 (0개 제외) */
+  list(): Promise<InventoryItem[]> {
+    return http.get<InventoryItem[]>('/api/v1/inventory');
+  },
+
+  /** 전투 밖에서 학생에게 물약 1개. 회복량은 서버 아이템 데이터 */
+  use(itemCode: string): Promise<UseResult> {
+    return http.post<UseResult>(`/api/v1/inventory/${encodeURIComponent(itemCode)}/use`, undefined);
+  },
+};
+
+export const greenhouse = {
+  /** 오늘 남은 휴식 횟수와 기력 비용 */
+  info(): Promise<RestInfo> {
+    return http.get<RestInfo>('/api/v1/students/me/rest');
+  },
+
+  /** 쉬기 (30초는 화면 연출 — 서버는 이 요청 한 번에 회복한다) */
+  rest(): Promise<RestResult> {
+    return http.post<RestResult>('/api/v1/students/me/rest', undefined);
   },
 };
 

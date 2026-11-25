@@ -25,6 +25,8 @@ export interface MapDef {
   props?: readonly { marker: string; effect: AmbientKey }[];
   /** 화면 전체에 깔리는 날씨 (alpha로 세기 조절) */
   weather?: readonly { effect: AmbientKey; alpha: number }[];
+  /** 다가가서 Space·E로 쓰는 시설 (NPC처럼 칸은 막혀 있다). rest = 온실 쉼터 */
+  spots?: readonly { marker: string; kind: 'rest' }[];
   /** 들판이면: 서버 들판 코드, 심볼 자리 마커, 심볼 색(원소). 몬스터 구성은 서버가 정한다 */
   encounter?: { field: Field; marker: string; element: Element };
 }
@@ -39,6 +41,7 @@ export const MAPS: Readonly<Record<MapId, MapDef>> = {
       'door-fire': { to: 'ember', arrive: 'spawn' },
       'door-frost': { to: 'frost', arrive: 'spawn' },
     },
+    spots: [{ marker: 'greenhouse', kind: 'rest' }],
   },
   ember: {
     id: 'ember',

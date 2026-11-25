@@ -78,6 +78,21 @@ function door(ctx: Ctx, ox: number, colors: readonly string[], sealed: boolean) 
   rect(ctx, ox, 13, 2, 1, 14, '#6a6498');
 }
 
+/** 온실 쉼터 유리문: 벽 안의 연두빛 유리창과 덩굴 (docs/02 §2 '따뜻한 유리 온실') */
+function greenhouseDoor(ctx: Ctx, ox: number) {
+  wall(ctx, ox);
+  rect(ctx, ox, 3, 2, 10, 14, '#2a4a2e');
+  rect(ctx, ox, 4, 3, 8, 13, '#9fe0b0');
+  rect(ctx, ox, 4, 3, 3, 13, '#c8f2d2');
+  rect(ctx, ox, 7, 3, 1, 13, '#4a7a52');
+  rect(ctx, ox, 4, 9, 8, 1, '#4a7a52');
+  rect(ctx, ox, 9, 5, 2, 2, '#5aa864');
+  rect(ctx, ox, 5, 11, 2, 2, '#5aa864');
+  rect(ctx, ox, 10, 13, 2, 3, '#3e8a4a');
+  rect(ctx, ox, 2, 2, 1, 14, '#6a6498');
+  rect(ctx, ox, 13, 2, 1, 14, '#6a6498');
+}
+
 function podium(ctx: Ctx, ox: number) {
   carpet(ctx, ox);
   rect(ctx, ox, 1, 4, 14, 11, '#6a4a2a');
@@ -238,6 +253,7 @@ export function ensureTileset(scene: Phaser.Scene): string {
   door(ctx, at(Tile.DOOR_STORM_SEALED), ELEMENT.storm, true);
   podium(ctx, at(Tile.PODIUM));
   board(ctx, at(Tile.BOARD));
+  greenhouseDoor(ctx, at(Tile.GREENHOUSE_DOOR));
 
   emberGround(ctx, at(Tile.EMBER_GROUND), false);
   emberGround(ctx, at(Tile.EMBER_GROUND_ALT), true);

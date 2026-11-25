@@ -13,7 +13,7 @@ export const HUB_MAP: readonly string[] = [
   '#.........~~~1122~~~.........#',
   '#..P......~~~3344~~~......P..#',
   '#.........~~~~~~~~~~.........#',
-  '#............................#',
+  'G............................#',
   '#.............E..............#',
   '#..P..........HH..........P..#',
   '#............................#',
@@ -48,4 +48,6 @@ export const HUB_LEGEND: Legend = {
   // NPC가 서는 칸 (지나갈 수 없음). 누가 서는지는 src/data/npcs.ts
   E: { tile: Tile.CARPET, solid: true, marker: 'npc-principal' },
   K: { tile: floor, solid: true, marker: 'npc-pippin' },
+  // 온실 쉼터 유리문 (말 걸듯 다가가 Space·E로 들어간다)
+  G: { tile: Tile.GREENHOUSE_DOOR, solid: true, marker: 'greenhouse' },
 };

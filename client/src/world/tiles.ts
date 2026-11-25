@@ -41,7 +41,9 @@ export const Tile = {
   // 들판에서 마을로 돌아가는 길 (화살표가 서쪽)
   SIGNPOST_EMBER_W: 33,
   SIGNPOST_FROST_W: 34,
+  // 본관 서쪽 벽의 온실 쉼터 유리문 (M7-3b)
+  GREENHOUSE_DOOR: 35,
 } as const;
 
-export const TILE_COUNT = 35;
+export const TILE_COUNT = 36;
 export const TILE_SIZE = 16;

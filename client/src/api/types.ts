@@ -29,6 +29,8 @@ export interface Student {
   hp: number;
   mp: number;
   stats: { maxHp: number; maxMp: number; atk: number; mag: number; def: number; spd: number };
+  /** 장착한 지팡이 (없으면 생략). stats.mag에 이미 반영돼 있다 */
+  staffItemCode?: string;
 }
 
 export interface TokenResponse {
@@ -245,4 +247,59 @@ export interface PetTrainResult {
   grewUp: boolean;
   /** 학생의 남은 기력 */
   energy: number;
+}
+
+// ---- 아이템·상점·가방·쉼터 (server/.../shop·inventory·greenhouse/dto) ----
+
+export type ItemType = 'CONSUMABLE' | 'STAFF' | 'FOOD' | 'FURNITURE';
+export type ShopCode = 'EMBER_FORGE' | 'FROST_WORKSHOP' | 'NURSERY';
+
+export interface ShopItem {
+  code: string;
+  name: string;
+  type: ItemType;
+  price: number;
+  healHp: number;
+  healMp: number;
+  magBonus: number;
+  reqLevel: number;
+  reqYear: number;
+}
+
+export interface PurchaseResult {
+  itemCode: string;
+  /** 이번에 산 개수 */
+  quantity: number;
+  /** 산 뒤 가진 개수 */
+  owned: number;
+  stardust: number;
+}
+
+export interface InventoryItem {
+  itemCode: string;
+  name: string;
+  type: ItemType;
+  quantity: number;
+}
+
+/** 전투 밖 물약 사용 결과 */
+export interface UseResult {
+  itemCode: string;
+  left: number;
+  hp: number;
+  mp: number;
+  hpHealed: number;
+  mpRestored: number;
+}
+
+export interface RestInfo {
+  restsLeft: number;
+  energyCost: number;
+}
+
+export interface RestResult {
+  hp: number;
+  mp: number;
+  energy: number;
+  restsLeft: number;
 }

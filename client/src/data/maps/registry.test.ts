@@ -75,6 +75,25 @@ describe('맵 레지스트리', () => {
     }
   });
 
+  it('본관에 온실 쉼터 자리가 있고, 칸은 막혀 있으며 스폰에서 바로 옆까지 걸어갈 수 있다', () => {
+    expect(MAPS.hub.spots).toEqual([{ marker: 'greenhouse', kind: 'rest' }]);
+    for (const id of ids) {
+      const map = parsed[id];
+      const seen = reachable(map.solid, map.spawn);
+      for (const spot of MAPS[id].spots ?? []) {
+        const p = markerPoint(map, spot.marker);
+        expect(map.solid[p.y][p.x]).toBe(true);
+        const near = [
+          [p.x + 1, p.y],
+          [p.x - 1, p.y],
+          [p.x, p.y + 1],
+          [p.x, p.y - 1],
+        ];
+        expect(near.some(([x, y]) => seen.has(`${x},${y}`))).toBe(true);
+      }
+    }
+  });
+
   it('들판에만 조우가 있고, 서버 들판 코드와 심볼 자리가 맞다', () => {
     expect(MAPS.ashwind.encounter?.field).toBe('ASHWIND_PLAINS');
     expect(MAPS.frostmist.encounter?.field).toBe('FROSTMIST_SHORE');

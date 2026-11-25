@@ -116,6 +116,13 @@ describe('행동 메뉴', () => {
     expect(menuFor(battle({ fleeable: false }))?.canFlee).toBe(false);
   });
 
+  it('아이템 대상은 살아 있는 아군 (학생·펫, docs/03 §7.2)', () => {
+    const b = battle({});
+    b.units.push(unit({ id: 3, kind: 'PET', code: 'PIKO' }));
+    b.units.push(unit({ id: 4, kind: 'PET', code: 'MOCHI', alive: false, hp: 0 }));
+    expect(menuFor(b)?.allies.map((u) => u.id)).toEqual([0, 3]);
+  });
+
   it('펫 차례에는 도망이 없다', () => {
     const b = battle({ actorId: 3 });
     b.units.push(unit({ id: 3, kind: 'PET', code: 'EMBER_FOX' }));

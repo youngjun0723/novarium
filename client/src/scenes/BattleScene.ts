@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import {
   ApiError,
   battles,
+  inventory,
   students,
   type BattleEvent,
   type BattleResponse,
@@ -31,6 +32,7 @@ import { FxLayer } from '../fx/FxLayer';
 import { PET_SIZE, petTexture } from '../gfx/petTexture';
 import { PLAYER_HEIGHT, playerTexture } from '../gfx/playerTexture';
 import { PET_NAMES } from '../pet/view';
+import { potionChoices } from '../shop/view';
 import { SYMBOL_SIZE, symbolTexture } from '../gfx/symbolTexture';
 import { Panel } from '../ui/overlay';
 import type { TitleData } from './TitleScene';
@@ -333,6 +335,22 @@ export class BattleScene extends Phaser.Scene {
         await this.wait(550);
         return;
       }
+      case 'ITEM_USED': {
+        const healed = [
+          e.hpHealed ? `HP +${e.hpHealed}` : '',
+          e.mpRestored ? `MP +${e.mpRestored}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        this.say(
+          `${this.name(actor)}의 ${itemName(e.itemCode ?? '')}! ${this.name(target)} ${healed}`,
+        );
+        if (target) this.fx.heal(this.spotOf(target));
+        this.units = applyEvent(this.units, e);
+        this.renderUnits();
+        await this.wait(650);
+        return;
+      }
       case 'WAITED':
         this.say(`${this.name(actor)}은 몸을 웅크렸다 (다음 차례까지 받는 피해 절반)`);
         this.units = applyEvent(this.units, e);
@@ -439,8 +457,59 @@ export class BattleScene extends Phaser.Scene {
     }
     button('대기', () => void this.send({ action: 'WAIT' }));
     if (menu.canFlee) button('도망', () => void this.send({ action: 'FLEE' }));
-    // 아이템 사용은 상점·인벤토리(M7-2)와 함께
-    button('아이템', () => undefined, true);
+    button('아이템', () => void this.chooseItem(menu));
+  }
+
+  /** 가방의 물약을 서버에서 읽어 고르게 한다 (개수는 서버 기준, 회복량도 서버 아이템 데이터) */
+  private async chooseItem(menu: Menu): Promise<void> {
+    const gen = this.generation;
+    this.menu.replaceChildren();
+    this.say('가방을 뒤적이는 중…');
+    const back = () => this.bottom.button('취소', () => this.renderMenu(menu), '', this.menu);
+    try {
+      const choices = potionChoices(await inventory.list());
+      if (this.stale(gen) || this.busy) return;
+      this.menu.replaceChildren();
+      if (choices.length === 0) {
+        this.say('쓸 수 있는 물약이 없다');
+        back();
+        return;
+      }
+      this.say('무엇을 쓸까?');
+      for (const item of choices) {
+        this.bottom.button(
+          `${item.name} ×${item.quantity}`,
+          () => this.chooseAlly(menu, item.itemCode),
+          'primary',
+          this.menu,
+        );
+      }
+      back();
+    } catch (error) {
+      if (this.stale(gen) || this.busy) return;
+      if (error instanceof ApiError && error.status === 401) {
+        this.scene.start('Title', { notice: '다시 로그인해 주세요' } satisfies TitleData);
+        return;
+      }
+      this.menu.replaceChildren();
+      this.say(error instanceof ApiError ? error.message : '가방을 열지 못했다');
+      back();
+    }
+  }
+
+  /** 물약 대상: 살아 있는 아군 (한 명이면 바로) */
+  private chooseAlly(menu: Menu, itemCode: string): void {
+    const make = (target: number): Command => ({ action: 'ITEM', itemCode, target });
+    if (menu.allies.length === 1) {
+      void this.send(make(menu.allies[0].id));
+      return;
+    }
+    this.menu.replaceChildren();
+    this.say('누구에게?');
+    for (const a of menu.allies) {
+      this.bottom.button(this.name(a), () => void this.send(make(a.id)), 'primary', this.menu);
+    }
+    this.bottom.button('취소', () => this.renderMenu(menu), '', this.menu);
   }
 
   private chooseTarget(menu: Menu, make: (target: number) => Command): void {

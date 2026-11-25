@@ -86,6 +86,8 @@ export interface Menu {
   actor: BattleUnit;
   /** 때리기·한 명 대상 마법을 고를 수 있는 적 */
   targets: BattleUnit[];
+  /** 물약을 쓸 수 있는 살아 있는 아군 (학생·펫) */
+  allies: BattleUnit[];
   spells: SpellChoice[];
   /** 도망은 학생만, 도망칠 수 있는 전투에서만 (docs/03 §2.3) */
   canFlee: boolean;
@@ -99,6 +101,7 @@ export function menuFor(battle: BattleResponse): Menu | null {
   return {
     actor,
     targets: battle.units.filter((u) => u.side === 'ENEMY' && u.alive),
+    allies: battle.units.filter((u) => u.side === 'ALLY' && u.alive),
     spells: actor.spells.map((spell) => ({
       spell,
       usable: spell.cooldownLeft === 0 && actor.mp >= spell.mpCost,
@@ -110,6 +113,7 @@ export function menuFor(battle: BattleResponse): Menu | null {
 export type Command =
   | { action: 'ATTACK'; target: number }
   | { action: 'SPELL'; spellCode: string; target?: number }
+  | { action: 'ITEM'; itemCode: string; target: number }
   | { action: 'WAIT' }
   | { action: 'FLEE' };
 

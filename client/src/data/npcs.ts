@@ -1,6 +1,6 @@
 // NPC와 대사 (docs/02-세계관.md §3). 이름·대사는 모두 오리지널.
 // 미션 수락·보고 대사는 data/missions.ts (미션 상태에 따라 ui/missionTalk.ts가 보여 준다).
-import type { Appearance, Element } from '../api';
+import type { Appearance, Element, ShopCode } from '../api';
 import type { MapId } from './maps';
 
 export interface NpcDef {
@@ -18,6 +18,8 @@ export interface NpcDef {
   classroom?: Element;
   /** 돌봄소 조교면 대화 끝에 돌봄소로 갈지 묻는다 (docs/03 §6) */
   nursery?: boolean;
+  /** 대화 끝에 열 수 있는 상점 (docs/03 §7.2, 서버 shop 코드) */
+  shop?: ShopCode;
 }
 
 export const NPCS: readonly NpcDef[] = [
@@ -43,6 +45,7 @@ export const NPCS: readonly NpcDef[] = [
     map: 'ember',
     marker: 'npc-dorkan',
     classroom: 'FIRE',
+    shop: 'EMBER_FORGE',
     appearance: { skin: 3, hair: 5, outfit: 1 },
     element: 'FIRE',
     lines: [
@@ -59,6 +62,7 @@ export const NPCS: readonly NpcDef[] = [
     map: 'frost',
     marker: 'npc-seira',
     classroom: 'FROST',
+    shop: 'FROST_WORKSHOP',
     appearance: { skin: 6, hair: 4, outfit: 5 },
     element: 'FROST',
     lines: [
@@ -75,6 +79,7 @@ export const NPCS: readonly NpcDef[] = [
     map: 'hub',
     marker: 'npc-pippin',
     nursery: true,
+    shop: 'NURSERY',
     appearance: { skin: 1, hair: 2, outfit: 2 },
     element: 'NATURE',
     lines: [

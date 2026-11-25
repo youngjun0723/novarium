@@ -4,6 +4,7 @@ import { ApiError, auth, missions, students, type Student } from '../api';
 import { missionText } from '../data/missions';
 import { rewardText, STATUS_LABEL } from '../mission/offer';
 import type { TitleData } from '../scenes/TitleScene';
+import { BagPanel } from './bagPanel';
 import { Panel } from './overlay';
 
 export class StatusHud {
@@ -15,6 +16,9 @@ export class StatusHud {
   /** 씬을 떠난 뒤 늦게 도착한 응답이 다른 씬 위에서 화면을 바꾸지 않게 */
   private alive = true;
   private missionPanel: Panel | null = null;
+  private bagPanel: BagPanel | null = null;
+  /** 미션·가방·연습장 버튼 (상점·선택 패널이 열린 동안 잠근다 — 패널이 겹치지 않게) */
+  private readonly lockable: HTMLButtonElement[] = [];
   private reloadAfter = false;
   private readonly onLoaded: (student: Student) => void;
 
@@ -28,8 +32,11 @@ export class StatusHud {
 
     const buttons = new Panel(scene, 'hud-buttons');
     const row = buttons.add('div', { className: 'row' });
-    buttons.button('미션', () => void this.toggleMissions(), 'small', row);
-    buttons.button('연습장', () => scene.scene.start('Practice'), 'small', row);
+    this.lockable.push(
+      buttons.button('미션', () => void this.toggleMissions(), 'small', row),
+      buttons.button('가방', () => this.toggleBag(), 'small', row),
+      buttons.button('연습장', () => scene.scene.start('Practice'), 'small', row),
+    );
     buttons.button(
       '로그아웃',
       () => {
@@ -41,8 +48,26 @@ export class StatusHud {
     );
   }
 
+  /** 가방 (지팡이 장착·물약). 다시 누르면 닫는다. 미션 목록과 겹치지 않게 하나만 연다 */
+  private toggleBag(): void {
+    if (this.bagPanel?.open) {
+      this.bagPanel.close();
+      return;
+    }
+    this.closeMissions();
+    const bag = new BagPanel(this.scene, {
+      changed: () => void this.load(),
+      closed: () => {
+        if (this.bagPanel === bag) this.bagPanel = null;
+      },
+    });
+    this.bagPanel = bag;
+    void bag.load();
+  }
+
   /** 메인 미션 목록 (서버 상태 그대로). 다시 누르면 닫는다 */
   private async toggleMissions(): Promise<void> {
+    this.bagPanel?.close();
     if (this.missionPanel) {
       this.missionPanel.root.remove();
       this.missionPanel = null;
@@ -150,6 +175,18 @@ export class StatusHud {
   closeMissions(): void {
     this.missionPanel?.root.remove();
     this.missionPanel = null;
+  }
+
+  /** 상점·선택 패널이 열린 동안 미션·가방·연습장을 잠근다 (잠글 때 열린 HUD 패널도 닫는다) */
+  setLocked(locked: boolean): void {
+    if (locked) this.closePanels();
+    for (const b of this.lockable) b.disabled = locked;
+  }
+
+  /** 미션 목록·가방을 모두 닫는다 (NPC 대화·상점·쉼터 패널을 열기 전에) */
+  closePanels(): void {
+    this.closeMissions();
+    this.bagPanel?.close();
   }
 
   private render(s: Student): void {

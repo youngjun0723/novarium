@@ -3,6 +3,7 @@
 import * as blinkOut from 'pixelfx/fx/arcane/blink-out';
 import * as fireball from 'pixelfx/fx/fire/fireball';
 import * as blessing from 'pixelfx/fx/holy/blessing';
+import * as heal from 'pixelfx/fx/holy/heal';
 import * as blizzardVortex from 'pixelfx/fx/ice/blizzard-vortex';
 import * as freeze from 'pixelfx/fx/ice/freeze';
 import * as iceShatter from 'pixelfx/fx/ice/ice-shatter';
@@ -55,6 +56,8 @@ export const EVENT_FX = {
   levelUp: at('holy/blessing', blessing, 2),
   victory: at('ui/confetti', confetti),
   flee: at('arcane/blink-out', blinkOut),
+  /** 물약 (docs/06 §1-1 회복) */
+  heal: at('holy/heal', heal),
 } as const satisfies Record<string, FxPreset>;
 
 export interface Spot {
@@ -100,6 +103,10 @@ export class BattleFx {
 
   victory(at: Spot): void {
     this.play(EVENT_FX.victory, at, at);
+  }
+
+  heal(at: Spot): void {
+    this.play(EVENT_FX.heal, at, at);
   }
 
   flee(at: Spot): void {

@@ -15,6 +15,8 @@ export const ITEM_NAMES: Readonly<Record<string, string>> = {
   HP_POTION: '체력 물약',
   MP_POTION: '마력 물약',
   STAFF_APPRENTICE: '견습 지팡이',
+  STAFF_OAK: '참나무 지팡이',
+  STAFF_STARLIGHT: '별빛 지팡이',
   PET_FOOD: '펫 먹이',
 };
 

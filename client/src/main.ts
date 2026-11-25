@@ -9,6 +9,7 @@ import { WorldScene } from './scenes/WorldScene';
 import { LoginScene } from './scenes/LoginScene';
 import { NurseryScene } from './scenes/NurseryScene';
 import { PracticeScene } from './scenes/PracticeScene';
+import { RestScene } from './scenes/RestScene';
 import { TitleScene } from './scenes/TitleScene';
 import { syncOverlay } from './ui/overlay';
 
@@ -37,6 +38,7 @@ const game = new Phaser.Game({
     BattleScene,
     LessonScene,
     NurseryScene,
+    RestScene,
     TransitionScene,
   ],
 });

@@ -9,6 +9,16 @@ describe('NPC 레지스트리', () => {
     expect(NPCS.map((n) => n.code).sort()).toEqual(['dorkan', 'pippin', 'principal', 'seira']);
   });
 
+  it('상점: 도르칸은 잿불 대장간, 세이라는 서리 공방, 피핀은 돌봄소 먹이 (docs/03 §7.2)', () => {
+    const shops = Object.fromEntries(NPCS.map((n) => [n.code, n.shop]));
+    expect(shops).toEqual({
+      principal: undefined,
+      dorkan: 'EMBER_FORGE',
+      seira: 'FROST_WORKSHOP',
+      pippin: 'NURSERY',
+    });
+  });
+
   it.each(NPCS)('$code: 맵에 자리 마커가 하나 있고 그 칸은 지나갈 수 없다', (npc) => {
     const map = parseMap(MAPS[npc.map].rows, MAPS[npc.map].legend);
     const p = markerPoint(map, npc.marker);
