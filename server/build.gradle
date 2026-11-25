@@ -45,8 +45,31 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+	// MVP 시나리오 E2E(@Tag("e2e"))는 오래 걸려서 따로 돈다: ./gradlew e2eTest
+	useJUnitPlatform {
+		excludeTags 'e2e'
+	}
 	systemProperty 'spring.profiles.active', 'test'
+}
+
+// docs/01 §6 MVP 시나리오를 한 계정으로 끝까지 (실제 포트 + 실제 HTTP, 시간만 테스트 시계로 앞당김)
+tasks.register('e2eTest', Test) {
+	description = 'MVP 시나리오 E2E (M8-1)'
+	group = 'verification'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'e2e'
+	}
+	systemProperty 'spring.profiles.active', 'test'
+	// 다른 판을 돌려 보려면: ./gradlew e2eTest -De2e.seed=42
+	if (System.getProperty('e2e.seed')) systemProperty 'e2e.seed', System.getProperty('e2e.seed')
+	// 입력이 같아도 매번 돈다 (UP-TO-DATE로 건너뛰면 통과했다고 착각한다, 리뷰 반영)
+	outputs.upToDateWhen { false }
+	testLogging {
+		showStandardStreams = true
+	}
+	shouldRunAfter tasks.named('test')
 }
 
 spotless {
