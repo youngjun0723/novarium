@@ -40,6 +40,7 @@ interface HttpConfig {
 }
 
 const REFRESH_PATH = '/api/v1/auth/refresh';
+const LOGOUT_PATH = '/api/v1/auth/logout';
 
 type RefreshOutcome = 'ok' | 'rejected' | 'transient';
 
@@ -93,8 +94,14 @@ export function createHttp({ fetch: doFetch, tokens, baseUrl = '' }: HttpConfig)
     } catch {
       return 'transient';
     }
-    // 응답을 기다리는 동안 로그아웃했으면 토큰을 되살리지 않는다
-    if (tokens.get() === null) return 'rejected';
+    // 응답을 기다리는 동안 로그아웃했으면 토큰을 되살리지 않는다. 서버는 이미 새 토큰을 발급했으므로 그것도 폐기를 요청한다
+    // — 로그아웃은 옛 토큰(이미 회전됨)을 보냈을 테니, 그냥 버리면 새 토큰이 서버에 살아 남는다 (M9-1 리뷰). 실패는 무시(만료되면 끝)
+    if (tokens.get() === null) {
+      void send('POST', LOGOUT_PATH, { refreshToken: data.refreshToken }, undefined).catch(
+        () => {},
+      );
+      return 'rejected';
+    }
     tokens.set({ accessToken: data.accessToken, refreshToken: data.refreshToken });
     return 'ok';
   }

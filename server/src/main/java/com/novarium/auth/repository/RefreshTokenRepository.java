@@ -23,6 +23,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
           + " where r.id = :id and r.revoked = false")
   int revokeIfActive(@Param("id") Long id, @Param("now") Instant now);
 
+  /** 로그아웃: 이 해시의 토큰이 살아 있으면 폐기 (없거나 이미 폐기면 0 — 한 문장이라 동시 로그아웃·재발급과 겹쳐도 안전) */
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query(
+      "update RefreshToken r set r.revoked = true, r.revokedAt = :now"
+          + " where r.tokenHash = :tokenHash and r.revoked = false")
+  int revokeIfActiveByHash(@Param("tokenHash") String tokenHash, @Param("now") Instant now);
+
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
       "update RefreshToken r set r.revoked = true, r.revokedAt = :now"

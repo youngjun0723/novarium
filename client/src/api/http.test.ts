@@ -194,6 +194,12 @@ describe('createHttp', () => {
 
     await expect(http.get('/x')).rejects.toMatchObject({ status: 401 });
     expect(tokens.get()).toBeNull();
+    // 서버는 R1을 R2로 회전시켰다 — 버리기만 하면 R2가 서버에 살아 남으므로 폐기를 요청한다 (M9-1 리뷰)
+    const logoutCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/auth/logout'));
+    expect(logoutCall).toBeDefined();
+    expect(JSON.parse(String((logoutCall as unknown as [string, RequestInit])[1].body))).toEqual({
+      refreshToken: 'R2',
+    });
   });
 });
 

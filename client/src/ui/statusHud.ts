@@ -40,7 +40,8 @@ export class StatusHud {
     buttons.button(
       '로그아웃',
       () => {
-        auth.logout();
+        // 토큰은 즉시 지워지고 서버 폐기 요청은 뒤에서 끝난다 — 기다리지 않고 바로 타이틀로
+        void auth.logout();
         scene.scene.start('Title');
       },
       'small',

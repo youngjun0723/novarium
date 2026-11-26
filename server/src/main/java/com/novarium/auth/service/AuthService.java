@@ -128,6 +128,17 @@ public class AuthService {
     return issueTokens(token.getAccountId());
   }
 
+  /**
+   * 로그아웃 (M9-1): 이 리프레시 토큰만 폐기한다. 없거나 이미 폐기된 토큰이어도 조용히 끝낸다 — 여러 번 불러도 결과가 같고(멱등), 토큰이 있는지 알려 주지
+   * 않는다. 회전된 옛 토큰이 와도 '탈취'로 보고 모두 끊지 않는다: 로그아웃은 새 토큰을 주지 않아 공격자에게 이득이 없고, 응답을 못 받은 클라이언트의 정상적인 경우가
+   * 더 흔하다. access 토큰(JWT)은 무상태라 만료(30분)까지는 유효하다.
+   */
+  @Transactional
+  public void logout(RefreshRequest request) {
+    refreshTokenRepository.revokeIfActiveByHash(
+        TokenIssuer.hash(request.refreshToken()), clock.instant());
+  }
+
   private TokenResponse issueTokens(Long accountId) {
     Instant now = clock.instant();
     String refreshToken = tokenIssuer.newRefreshToken();

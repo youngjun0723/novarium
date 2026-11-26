@@ -58,4 +58,11 @@ public class AuthController {
   public TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
     return authService.refresh(request);
   }
+
+  /** 이 기기에서 로그아웃: 리프레시 토큰 폐기 → 204 (모르는 토큰이어도 204) */
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+    authService.logout(request);
+    return ResponseEntity.noContent().build();
+  }
 }

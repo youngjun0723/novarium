@@ -1,5 +1,6 @@
 // 앱에서 쓰는 API 함수. 씬은 여기서만 서버를 부른다 (CLAUDE.md: 서버 호출은 src/api를 통해서만).
 import { createHttp } from './http';
+import { logout } from './logout';
 import { createTokenStore } from './tokens';
 import type {
   Appearance,
@@ -108,9 +109,9 @@ export const auth = {
     tokens.set({ accessToken: res.accessToken, refreshToken: res.refreshToken });
   },
 
-  /** 이 기기에서 로그아웃 (서버의 리프레시 토큰 폐기 API는 후속) */
-  logout(): void {
-    tokens.clear();
+  /** 이 기기에서 로그아웃: 토큰을 지우고 서버에 리프레시 토큰 폐기를 요청한다 (실패해도 로그아웃됨, M9-1) */
+  logout(): Promise<void> {
+    return logout(tokens, (path, body) => http.post(path, body, { auth: false }));
   },
 };
 
