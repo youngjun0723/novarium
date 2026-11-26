@@ -42,6 +42,12 @@ novarium:
       login-window: 15m
       signup-max-per-ip: 10      # 한 IP가 1시간에 가입 시도 10번까지
       signup-window: 1h
+    # 만료된 리프레시 토큰 행 정리 (M9-2). 접속이 적은 새벽에, 1000행씩 나눠서
+    token-cleanup:
+      cron: "0 30 4 * * *"
+      zone: Asia/Seoul
+      batch-size: 1000
+      revoked-retention: 30d     # 폐기된 토큰은 만료 뒤 30일 더 남겨 옛 토큰 재사용(탈취)을 알아챈다
 
 server:
   # 내부망 리버스 프록시(127.x·10.x·172.16~31.x·192.168.x)가 보낸 X-Forwarded-For만 믿어 원격 주소로 쓴다 (로그인 횟수 제한이 사용자별로 세도록).

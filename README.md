@@ -8,8 +8,8 @@
 
 | | |
 |---|---|
-| 규모 | 서버 패키지 15개 · REST 엔드포인트 35개 · 테이블 21개(Flyway V1~V13) |
-| 테스트 | 서버 415개 · 클라이언트 216개 · MVP 시나리오 E2E 1개(가입 → 2학년 진급, 실제 HTTP) |
+| 규모 | 서버 패키지 15개 · REST 엔드포인트 35개 · 테이블 21개(Flyway V1~V14) |
+| 테스트 | 서버 418개 · 클라이언트 216개 · MVP 시나리오 E2E 1개(가입 → 2학년 진급, 실제 HTTP) |
 | MVP | 아바타 → 학교장 미션 → 마법 수업 → 들판 전투·레벨업 → 펫 부화·동행 → 상점 → Lv10 진급 시험 → 2학년 |
 
 ## 시연
@@ -48,7 +48,7 @@ flowchart LR
     Svc -- "도메인 이벤트 (동기, 같은 트랜잭션)" --> Lst["미션 · 일일 퀘스트 리스너"]
     Svc --> Repo["Repository<br/>JPA · 조건부 UPDATE · upsert · FOR UPDATE"]
   end
-  Repo --> DB[("H2 / MySQL<br/>Flyway V1~V13<br/>CHECK · UNIQUE · FK")]
+  Repo --> DB[("H2 / MySQL<br/>Flyway V1~V14<br/>CHECK · UNIQUE · FK")]
 ```
 
 - **패키지는 도메인별** `controller / service / domain / repository / dto`. 의존은 한 방향(예: `battle → pet`)이고, 거꾸로 물어야 할 때는 인터페이스를 쓰는 쪽에 두는 의존성 역전으로 순환을 끊었다.

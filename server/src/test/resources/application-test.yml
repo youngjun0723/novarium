@@ -12,3 +12,6 @@ novarium:
       login-window: 15m
       signup-max-per-ip: 100000
       signup-window: 1h
+    # 테스트 중에 정리 작업이 끼어들지 않게 끈다 — 정리 자체는 RefreshTokenCleanupTest가 직접 부른다
+    token-cleanup:
+      cron: "-"
