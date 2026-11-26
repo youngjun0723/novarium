@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | 규모 | 서버 패키지 15개 · REST 엔드포인트 34개 · 테이블 21개(Flyway V1~V13) |
-| 테스트 | 서버 406개 · 클라이언트 212개 · MVP 시나리오 E2E 1개(가입 → 2학년 진급, 실제 HTTP) |
+| 테스트 | 서버 409개 · 클라이언트 212개 · MVP 시나리오 E2E 1개(가입 → 2학년 진급, 실제 HTTP) |
 | MVP | 아바타 → 학교장 미션 → 마법 수업 → 들판 전투·레벨업 → 펫 부화·동행 → 상점 → Lv10 진급 시험 → 2학년 |
 
 ## 시연
@@ -30,6 +30,7 @@
 | DB | H2(로컬, MySQL 호환 모드) · MySQL |
 | Client | Vite · TypeScript(strict) · Phaser 4 · [pixelfx](https://github.com/patch-gg/pixelfx) |
 | 테스트 | JUnit 5 · AssertJ · MockMvc · Vitest |
+| 실행 | Docker Compose (MySQL 8.4 · 서버 · nginx 리버스 프록시) |
 | 개발 도구 | Claude Code + [ECC](https://github.com/affaan-m/ECC)(계획·TDD·리뷰·보안 스캔) + pixelfx skill |
 
 ## 아키텍처
@@ -114,12 +115,28 @@ sequenceDiagram
 | 휴식 확인 직후 시작된 전투에 회복이 덮어써짐 | 전투 시작은 학생 행을 안 바꿔서 @Version이 못 막음 | 전투를 만들 때 `OPTIMISTIC_FORCE_INCREMENT` |
 | 아주 큰 좌표로 500 | `x + 너비`가 int 범위를 넘어 음수 → 범위 검사 통과 | 더하지 않고 빼서 비교 |
 | 동시 저장 테스트가 버그를 못 잡음 | 두 요청이 실제로 엇갈리지 않아 앞의 검사가 막아 줌 | 판정 문장(조건부 UPDATE)을 직접 두 번 부르는 결정적 테스트 |
+| MySQL로 띄우자 첫 기숙사 조회가 동시에 오면 500 (36번 중 27번) | MySQL 기본 REPEATABLE READ는 첫 읽기 스냅숏이 끝까지 가서, upsert 뒤 다시 읽어도 다른 요청이 막 넣은 행이 안 보임. 테스트는 모두 H2(READ COMMITTED)에서 돌았음 | 운영 연결도 READ COMMITTED (테스트가 검증한 수준과 맞춤) → 40번 중 0번 |
 
 </details>
 
 ## 실행 방법
 
-준비물: JDK(빌드용 JDK 21은 Gradle이 자동 설치), Node 20.19+ (Vite 8)
+**Docker로 한 번에** (준비물: Docker) — MySQL + 서버 + 클라이언트(nginx)
+
+```bash
+cp .env.example .env   # JWT_SECRET(32바이트 이상)과 DB_PASSWORD를 채운다 — .env는 커밋하지 않는다
+docker compose up --build
+# → http://localhost:8080 (APP_PORT로 변경). 밖에 열리는 건 nginx 하나: /api만 서버로 넘기고, DB·서버 포트·Swagger는 닫혀 있다
+```
+
+```mermaid
+flowchart LR
+  B["브라우저"] -- ":8080" --> N["nginx<br/>정적 파일 · /api 프록시<br/>X-Forwarded-For 덮어쓰기"]
+  N -- "/api" --> S["Spring Boot (prod)<br/>Swagger 끔"]
+  S --> M[("MySQL 8.4<br/>볼륨 저장")]
+```
+
+**개발 모드** (준비물: JDK — 빌드용 JDK 21은 Gradle이 자동 설치, Node 20.19+ (Vite 8))
 
 ```bash
 # 1. 시크릿: .env.example을 .env로 복사하고 JWT_SECRET(32바이트 이상)을 채운다 — .env는 커밋하지 않는다

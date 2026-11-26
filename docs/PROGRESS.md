@@ -4,13 +4,15 @@
 
 ## 현재 상태
 
-- **현재 마일스톤**: M8 MVP 마무리
-- **다음 작업**: M8-4 Docker Compose 실행 (M5-2b 룬 서버 채점은 후속·선택으로 남김)
+- **현재 마일스톤**: M8 MVP 마무리 — **MVP 완료** (M0~M8)
+- **다음 작업**: 로드맵의 필수 작업은 모두 끝. 남은 것은 M5-2b 룬 서버 채점(선택)과 "후속 (MVP 이후)" 목록 — 무엇을 할지 사용자와 정한다
 - **막힌 것**: 없음
 
 ## 실행 방법
 
-준비물: Node 20.19+(Vite 8), JDK 아무 버전(빌드용 JDK 21은 Gradle이 자동 설치). **`.env.example`을 루트 `.env`로 복사하고 `JWT_SECRET`(32바이트 이상)을 채워야 서버가 뜬다** (서버가 `../.env`를 자동으로 읽음).
+**Docker로 한 번에** (M8-4): `.env`에 `JWT_SECRET`·`DB_PASSWORD`를 채우고 `docker compose up --build` → http://localhost:8080 (APP_PORT로 변경). MySQL 8.4 + 서버(prod 프로필) + nginx, 밖에 열리는 건 nginx 하나.
+
+개발 모드 준비물: Node 20.19+(Vite 8), JDK 아무 버전(빌드용 JDK 21은 Gradle이 자동 설치). **`.env.example`을 루트 `.env`로 복사하고 `JWT_SECRET`(32바이트 이상)을 채워야 서버가 뜬다** (서버가 `../.env`를 자동으로 읽음).
 
 ```
 # 서버 — http://localhost:8080 (헬스: /actuator/health, API 문서: /swagger-ui.html)
@@ -134,11 +136,14 @@ cd client && npm run lint && npm run format:check && npm test && npm run build
 | 2026-11-25 | MVP E2E는 API E2E(실제 포트·HTTP, 테스트 시계로 시간만 앞당김, 별도 e2eTest 태스크) | 사용자 결정. 브라우저 E2E는 룬 그리기·전투 수백 판을 UI로 해야 해 느리고 불안정. 수치는 실제 값 그대로, 난수는 고정 시드(리뷰 반영) |
 | 2026-11-25 | 가구 16종(깃발 ×4 따로)의 크기·가격·판매처, M7-5를 a/b로 나눔 | 사용자 결정. 마을 상점은 그 마을 깃발, 나머지는 로살린 가구점 |
 | 2026-11-25 | 기숙사 저장의 낙관적 락은 JPA @Version 대신 조건부 UPDATE(`WHERE version = :읽은 값`) | 클라이언트가 들고 있던 version과 비교하는 것이 핵심이라 한 문장으로 판정, 진 쪽은 409. 배치가 같아도 version이 올라 "다른 탭에서 저장했다"를 항상 알아챔 |
+| 2026-11-26 | 운영 MySQL 연결은 READ COMMITTED (Hikari transaction-isolation) | MySQL 기본 REPEATABLE READ에서 upsert 후 다시 읽기가 다른 요청의 행을 못 봐 500(compose 재현 27/36). 쿼리마다 고치는 대신 모든 테스트가 검증한 H2와 같은 수준으로 맞춤 → 0/40 |
+| 2026-11-26 | Docker Compose: 밖에는 nginx 하나만, /api만 프록시, X-Forwarded-For는 덮어쓰기 | 서버·DB·actuator·Swagger를 밖에 안 보이게, 사용자가 보낸 XFF로 횟수 제한을 피하지 못하게 (compose에서 위조 XFF 6번 → 6번째 429 확인) |
 | 2026-11-25 | 퀘스트 받기는 학생 행을 먼저 비관적 잠금(FOR UPDATE) | 전투 보상과 잠금 순서(학생 → 퀘스트)를 맞춰 교착 방지, 같은 학생의 받기도 직렬화돼 보너스 판정이 엇갈리지 않음 (리뷰 반영) |
 | 2026-11-23 | state_json(LONGTEXT)은 String 매핑(@Lob 아님) | H2 MySQL 모드가 VARCHAR로 보고, Hibernate는 VARCHAR 계열을 같은 타입으로 검증. MySQL 기동은 미확인 |
 
 ## 작업 로그
 
+- 2026-11-26 — [M8-4] Docker Compose 실행: docker-compose.yml(MySQL 8.4 healthcheck → 서버 prod 프로필 healthcheck → nginx, 밖에는 nginx만 APP_PORT=8080), server/Dockerfile(JDK 빌드 → JRE 실행, root 아닌 사용자, sh ./gradlew + git 실행 권한), client/Dockerfile(node:22 빌드 — pixelfx가 GitHub 의존이라 git 필요 → nginx), client/nginx.conf(/api만 프록시, X-Forwarded-For 덮어쓰기, Docker DNS 재조회, server_tokens off), application-prod.yml(DB는 환경 변수만·기본값 없음, Swagger·H2 콘솔 끔, READ COMMITTED), .env.example(APP_PORT, compose 설명). 테스트 먼저: ProdProfileTest 3건(Swagger 404·헬스 200·격리 수준). 실제 compose 확인: Flyway V1~V13 MySQL에서 적용·JPA validate 통과, 스모크(가입·로그인·학생·기숙사 upsert·저장·409·전투 승리·퀘스트·위조 XFF 6번째 429·actuator/api-docs 밖에서 안 보임·화면), 컨테이너 다시 만들어도 데이터 유지, 브라우저로 가입 → 학생 등록 화면. 리뷰 반영: MySQL REPEATABLE READ에서 첫 기숙사 조회 동시 500·퀘스트 빈 목록(27/36 재현) → READ COMMITTED(0/40), gradlew 실행 권한(macOS·Linux 빌드 실패), healthcheck 비밀번호를 MYSQL_PWD로, 서버 healthcheck + nginx 재조회(서버만 다시 만들어도 401 정상 확인). 남긴 것(문서화): Docker Desktop에서는 모든 사용자가 게이트웨이 IP 하나로 보여 IP 단위 제한을 같이 받음, MySQL 자동 테스트(Testcontainers)는 없음 — compose로 수동 확인. 검증용 스택·볼륨·이미지·임시 .env는 지움. 테스트 서버 409·클라이언트 212. 다음: MVP 이후 작업을 사용자와 결정
 - 2026-11-25 — [M8-3] 포트폴리오 README: 소개·규모(패키지 15, 엔드포인트 34, 테이블 21, 테스트 서버 401·클라이언트 212·E2E), 시연(기존 GIF 2 + 새 스크린샷 3: 퀘스트 게시판·기숙사 내 방·로살린 가구점, 검증 서버 8081/5175에서 찍어 게임 화면 960×540으로 자름 — 찍은 뒤 포트로 찾아 종료), 기술 스택, 아키텍처(Mermaid: 클라이언트 → JWT → Controller·Service·Domain·Repository → DB, 도메인 이벤트 시퀀스), 백엔드에서 신경 쓴 것 표, 트러블슈팅 2건(퀘스트 받기 교착·잠금 순서, 절반 확률로 실패하는 테스트·시각 정밀도) + 그 밖의 사례 5건 표, 실행 방법(.env → 서버 → 클라이언트, 테스트·E2E), 문서 표(PROGRESS 추가, 로드맵 M0~M8), Claude Code 개발 방식은 아래로. 상대 링크·이미지 16개 모두 실제 파일 확인. 리뷰 반영(README와 함께 M8-2 코드도 지적됨, 테스트 먼저): 먹이의 '전투 없음' 확인 직후 다른 탭에서 전투가 시작되면 여전히 먹이만 사라질 수 있던 것 → 먹이도 학생 version을 OPTIMISTIC_FORCE_INCREMENT(전투 시작과 같은 행이라 겹치면 409, 뮤테이션으로 테스트 확인), 펫 훈련도 HP를 채우므로 전투 중 409, 횟수 제한 기록이 1만 개를 넘으면 매 요청 전체를 훑던 것 → 상한 10만·정리는 1분에 한 번·가득 차면 새 주소는 세지 않음(fail-open), 프록시 뒤에서 모두가 같은 IP로 세지던 것 → server.forward-headers-strategy=native(내부망 프록시의 X-Forwarded-For만, 실제 포트 테스트), retryAfterSeconds 올림 + Retry-After 헤더, README 준비물 Node 20.19+(Vite 8, client/package.json engines)·아키텍처 그림에서 횟수 제한 위치(컨트롤러). 테스트 서버 406·클라이언트 212·E2E 통과. 다음: M8-4
 - 2026-11-25 — [M8-2] 보안·리뷰: 사전 점검 — npm audit 0건, docs/04 §7 체크리스트 항목 모두 구현돼 있음, 로그인·가입 횟수 제한 없음 → 추가(사용자 결정). AuthRateLimiter(서버 메모리, 창 단위, Clock 주입): 로그인 실패는 (IP, 이메일) 쌍 15분 5번 + IP 전체 20번, 가입은 IP당 1시간 10번 → 429 TOO_MANY_ATTEMPTS(details.retryAfterSeconds). 막혀 있으면 BCrypt 비교 전에 거절, 성공하면 그 쌍만 지움, 없는 계정도 똑같이 셈, 끝난 창은 1만 개 넘으면 치움. 설정 novarium.auth.limit(잘못되면 시작 실패), test 프로필은 넉넉히. 테스트 10건(단위 7: 쌍·IP·창·성공 초기화·가입·정리, API 3: 맞는 비밀번호도 429·다른 IP는 통과·없는 계정·가입). 전체 코드 /code-review(server/src/main/java, client/src): 중요 1 — 전투 중 펫 먹이는 먹이만 쓰고 HP가 전투 끝에 덮어써짐 → 409 BATTLE_ALREADY_ONGOING(재현 테스트 먼저). pet → battle 순환을 피하려고 pet에 OngoingBattles 인터페이스, 구현은 battle 패키지(의존성 역전). 그 밖에 전투 화면 recover가 다른 전투를 이어받던 것 → id가 다르면 끝난 것으로, Student @Version 주석 위치, 시드 비트 수 주석. 남긴 것(문서화): 응답을 잃은 전투 결과를 HP ≤ 1로 추정(서버가 마지막 전투 결과를 주는 API는 후속), 전투 중 미션 보고 레벨업 회복 덮어쓰기(화면상 불가), Swagger 공개(M8-4 운영 프로필에서 끔). 테스트 서버 401·클라이언트 212·E2E 통과(같은 시드 같은 결과). /security-scan: B(78) 그대로 — 지적은 에이전트 설정뿐(조치 안 함, 사용자 결정). 다음: M8-3
 - 2026-11-25 — [M8-1] E2E 시나리오: API E2E로 결정(사용자). MvpScenarioE2ETest(@Tag e2e, RANDOM_PORT, java.net.http로 실제 HTTP, MutableClock): 가입·아바타 → M_WELCOME(학교장 대화) → M_FIRST_LESSON(서리 숨결 수업, 서버 시계 +5초) → 견습 지팡이 장착 → M_SCOUT(재바람 들판 5마리) → M_OTHER_ELEMENT(서리 숨결 습득) → M_PET(알 → +10분 → 부화 → 동행) → M_TRAINING(펫과 10승) → Lv10까지 들판 전투 → 참나무 지팡이·체력 물약 구매·장착 → M_EXAM(숯불 골렘, 지면 회복 후 재도전 5회까지) → 2학년. 전투 규칙: 학생은 HP 35% 아래면 물약, 아니면 상성(docs/03 §2.4)을 본 가장 센 마법이 평타보다 셀 때 마법, 펫은 스킬 우선, 가장 약한 적부터. 전투 사이 HP 절반 아래면 쉼터(횟수·기력이 없으면 시계를 하루 앞당김), 다친 펫은 먹이(없으면 돌봄소에서 삼). JWT 검증도 같은 시계라 시간을 앞당기면 다시 로그인. 실패하면 메시지에 지나온 단계. Gradle: test는 e2e 제외, e2eTest 태스크 추가. 3회 연속 통과(159~171판, 시험 1회차 통과, 약 1분), 일반 테스트 390 그대로. 리뷰 반영: 실제 난수라 운에 따라 실패할 수 있던 것 → 고정 시드 RandomProvider(@Primary SeededRandom, CLAUDE.md 규칙대로, -De2e.seed로 바꿀 수 있음 — 같은 시드 두 번 결과 동일, 시드 42도 통과), 하루를 앞당기면 펫 배고픔이 0이 돼 전투에서 빠지는데 HP만 보고 먹이를 줘서 영영 못 돌아오던 것 → 배고픔도 보고 먹임, 먹이 실패는 PET_FULL만 허용, 상점 가격을 테스트에 박지 않고 서버에서 읽음, e2eTest가 UP-TO-DATE로 건너뛰지 않게. 다음: M8-2

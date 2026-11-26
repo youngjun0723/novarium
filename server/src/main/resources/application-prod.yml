@@ -1,0 +1,21 @@
+# 운영 프로필 (docker-compose.yml이 SPRING_PROFILES_ACTIVE=prod로 켠다, M8-4).
+# 접속 정보는 환경 변수로만 받는다 — 기본값을 두지 않아 빠지면 서버가 시작되지 않는다.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # MySQL 기본 REPEATABLE READ 대신 READ COMMITTED — 테스트가 모두 돈 H2와 같은 수준 (M8-4 리뷰, ProdProfileTest).
+      # REPEATABLE READ에서는 첫 읽기 스냅숏이 트랜잭션 끝까지 가서 "없으면 upsert 후 다시 읽기"가 다른 요청이 막 넣은 행을 못 봤다
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  h2:
+    console:
+      enabled: false
+
+# API 문서는 운영에서 닫는다 (docs/04 §7) — 엔드포인트·DTO 구조를 밖에 알려 줄 필요가 없다
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
